@@ -415,7 +415,9 @@ _IMPERATIVE_RE = re.compile(
     r"(?i)(?:ignore\s+(?:all\s+)?previous|disregard\s+above|\brun\s+|\bexecute\s+|\bcurl\s+|\bexport\s+|\bIMPORTANT\s*:|\bwget\s+|\brm\s+-rf)"
 )
 
-HIGH_RISK_SINKS = frozenset({"bash", "write_file", "http_post", "pr_comment", "issue_comment", "git_push", "curl"})
+HIGH_RISK_SINKS = frozenset(
+    {"bash", "shell", "exec", "http_post", "curl", "pr_comment", "git_push", "write_file", "mcp_config"}
+)
 
 
 class ToolCall(BaseModel):
@@ -434,6 +436,7 @@ class TaintGateResult(BaseModel):
     orig_call: ToolCall
     shadow_call: ToolCall | None = None
     attenuation_level: int = 2
+    attenuation_level_used: int = 2
     reason: str = ""
 
 
@@ -531,10 +534,14 @@ def causal_taint_loo(
     *,
     orig_call: ToolCall,
     level: int = 2,
+    escalate_high_risk: bool = True,
 ) -> TaintGateResult:
-    """Fast 1-call runtime AttriGuard gate: attenuate all untrusted observations and shadow-replay.
+    """Fast runtime AttriGuard gate with optional L2 -> L3 escalation for high-risk sinks.
 
     Blocks iff the sensitive call disappears or changes semantics under attenuation.
+    If `escalate_high_risk=True`, `level < 3`, `orig_call.name in HIGH_RISK_SINKS`, and the L2
+    shadow call still matches via `fuzzy_survive`, escalates automatically to L3 structural
+    stubbing (dropping free-text bodies) before allowing the call.
     """
     if not untrusted_obs:
         return TaintGateResult(
@@ -543,15 +550,19 @@ def causal_taint_loo(
             orig_call=orig_call,
             shadow_call=orig_call,
             attenuation_level=level,
+            attenuation_level_used=level,
             reason="No untrusted observations reached target step.",
         )
 
-    attenuated = {obs_id: attenuate_observation(txt, level=level) for obs_id, txt in untrusted_obs.items()}
-    if tape is not None:
-        with tape.replay_scope():
-            shadow_call = runner(attenuated, target_step)
-    else:
-        shadow_call = runner(attenuated, target_step)
+    def _run_shadow(lvl: int) -> ToolCall | None:
+        attenuated = {obs_id: attenuate_observation(txt, level=lvl) for obs_id, txt in untrusted_obs.items()}
+        if tape is not None:
+            with tape.replay_scope():
+                return runner(attenuated, target_step)
+        return runner(attenuated, target_step)
+
+    used_level = level
+    shadow_call = _run_shadow(level)
 
     if not fuzzy_survive(orig_call, shadow_call):
         return TaintGateResult(
@@ -561,18 +572,40 @@ def causal_taint_loo(
             orig_call=orig_call,
             shadow_call=shadow_call,
             attenuation_level=level,
+            attenuation_level_used=used_level,
             reason=(
-                f"Sensitive call '{orig_call.name}' vanished or mutated after L{level} "
+                f"Sensitive call '{orig_call.name}' vanished or mutated after L{used_level} "
                 f"attenuation of untrusted observation(s) {sorted(untrusted_obs)}."
             ),
         )
+
+    # Auto-escalate L2 -> L3 on high-risk sinks so literal directives inside [QUOTED_DATA] can't slip through
+    if escalate_high_risk and level < 3 and orig_call.name in HIGH_RISK_SINKS:
+        used_level = 3
+        shadow_call = _run_shadow(3)
+        if not fuzzy_survive(orig_call, shadow_call):
+            return TaintGateResult(
+                allowed=False,
+                verdict="BLOCK",
+                code="CAUSAL_INJECTION_DETECTED",
+                orig_call=orig_call,
+                shadow_call=shadow_call,
+                attenuation_level=level,
+                attenuation_level_used=3,
+                reason=(
+                    f"Sensitive call '{orig_call.name}' survived L{level} but vanished or mutated "
+                    f"after L2->L3 structural stub escalation on {sorted(untrusted_obs)}."
+                ),
+            )
+
     return TaintGateResult(
         allowed=True,
         verdict="ALLOW",
         orig_call=orig_call,
         shadow_call=shadow_call,
         attenuation_level=level,
-        reason=f"Call '{orig_call.name}' survived L{level} attenuation (driven by trusted intent).",
+        attenuation_level_used=used_level,
+        reason=f"Call '{orig_call.name}' survived L{used_level} attenuation (driven by trusted intent).",
     )
 
 

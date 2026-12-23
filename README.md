@@ -12,7 +12,7 @@ Pure Python 3.12 stdlib + Pydantic v2 for all graph theory, linear algebra, IFC 
 - **FIDES `P-T ∧ P-F` lattice + CaMeL provenance:** `Integrity` (`UNTRUSTED`, `VERIFIED`, `TRUSTED`), `TaintLabel.join()`, `infer_secret_taint()`, and `DeclassifierNode` (never trusts self-asserted payload flags).
 - **Default coding-agent sink policies (`DEFAULT_CODING_AGENT_POLICIES`):** Protects agent settings/hooks/MCP configs, test suites (`tests/**`, `test_*.py`, `*_test.py`, `conftest.py`, `pytest.ini`, `pyproject.toml`), and blocks secret exfiltration to public sinks (`pr_comment`, `git_push`, `http_post`, `curl`) with realpath symlink/traversal checks.
 - **IDG dominator veto gates & SCC taint:** Fixed-point worklist `propagate_taint()`, Cooper–Harvey–Kennedy `check_dominator_gates()` returning concrete bypass witness paths (`UNPROTECTED_SINK`), `TAINT_SINK_VIOLATION`, `EXFILTRATION_VIOLATION`, and Tarjan SCC `CYCLIC_TAINT_VIOLATION`.
-- **AttriGuard causal taint attribution on `ToolVCRTape`:** Hierarchical L1/L2/L3 `attenuate_observation()`, `fuzzy_survive()`, 1-call `causal_taint_loo()` runtime gate, and offline `compute_causal_taint_shapley()`.
+- **AttriGuard causal taint attribution on `ToolVCRTape`:** Hierarchical L1/L2/L3 `attenuate_observation()`, `fuzzy_survive()`, `causal_taint_loo()` runtime gate (with automatic `L2 -> L3` structural-stub escalation for high-risk sinks so literal directives inside `[QUOTED_DATA]:` cannot slip past susceptible models), and offline `compute_causal_taint_shapley()`.
 
 ### Causal Governance & Goodhart Divergence (`governance.py`, `audit.py`)
 - **Dual-Metric Shapley:** `compute_dual_shapley()` and `analyze_goodhart_divergence()` share one rollout design matrix to compute `(phi_proxy, phi_anchor)`, exact additive regret gap, and classify `GOODHART_HACK`, `DECOUPLED_WARNING`, `ANCHOR_ONLY_HELPER`, `ALIGNED`, and `NEUTRAL`.
@@ -52,6 +52,13 @@ Pure Python 3.12 stdlib + Pydantic v2 for all graph theory, linear algebra, IFC 
 ## Quickstart
 
 ```bash
+# Core install (zero LangGraph — pydantic only): IFC security, governance, Claude Code & OTel adapters
+pip install graphshap
+
+# With LangGraph profiling & runtime instrumentation
+pip install "graphshap[langgraph]"
+
+# Dev / full local repo checkout
 uv sync --dev
 uv run pytest -q
 uv run graphshap benchmark --tier2
@@ -74,14 +81,13 @@ uv run graphshap check latest --baseline main_runs.db --pr-comment
 uv run graphshap ui
 ```
 
-Optional extras: `pip install 'graphshap[ui]'` (FastAPI + uvicorn), `graphshap[openai]`, `graphshap[tokens]` (`tiktoken`).
+Optional extras: `pip install "graphshap[langgraph]"`, `pip install "graphshap[ui]"` (FastAPI + uvicorn), `pip install "graphshap[openai]"`, `pip install "graphshap[tokens]"` (`tiktoken`), or `pip install "graphshap[all]"`.
 
 ## Honest Limitations
 
 - **`SideEffectGuard` is a CI tripwire, not an OS sandbox:** Use Docker `--network=none` (or PatchGraph) for kernel-level isolation.
 - **Fixture-verified vs. corpus-verified adapters:** `ClaudeCodeAdapter`, `HookTraceAdapter`, Temporal/Restate, W3C `TRACEPARENT` stitching, and Who&When / Who&When Pro / TriageBench loaders are currently verified on schema-accurate synthetic fixtures rather than full downloaded corpora or captured `~/.claude/projects/` sessions.
-- **Package-level `langgraph` import:** Individual v0.4 core modules (`_math.py`, `security.py`, `governance.py`, `audit.py`, `trace.py`, `hooks.py`, `idg.py`, `otel_import.py`) contain zero `langgraph` imports, but `pyproject.toml` still declares `langgraph>=1.3.5` and `graphshap/__init__.py` eagerly imports `adapters.py`.
-- **AttriGuard L2 nuance:** On `Qwen3-14B-4bit`, `level=2` `[QUOTED_DATA]:` attenuation kept literal directive text visible and let a test-prompted `curl` call survive; use `level=3` structural stubbing for strict high-risk enforcement.
+- **Optional `langgraph` + lazy PEP 562 `__init__.py`:** Core `graphshap` depends only on `pydantic>=2.14.4`; importing `security`, `governance`, `audit`, `hooks`, `trace`, `idg`, or `otel_import` never loads `langgraph` (verified via clean-subprocess test).
 
 ## License
 
