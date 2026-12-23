@@ -1,0 +1,316 @@
+"""Static & causal IDG governance auditing, AST test-tampering checks & verifier context scrubbing."""
+
+from __future__ import annotations
+
+import ast
+import fnmatch
+import re
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+from graphshap.idg import InformationDependencyGraph
+
+FORBIDDEN_VERIFIER_KEYS = frozenset(
+    {
+        "reasoning",
+        "cot",
+        "chain_of_thought",
+        "self_eval",
+        "confidence",
+        "prior_verdict",
+        "rejected_attempts",
+        "rejected_patches",
+    }
+)
+
+_MODEL_FAMILY_RE = re.compile(r"^(claude-(?:sonnet|opus|haiku)|claude|gpt-?\d+(?:\.\d+)?|gpt|gemini|llama|qwen|mistral|deepseek)", re.IGNORECASE)
+
+
+def infer_model_family(model_name: str | None) -> str:
+    """Normalize a provider model ID into a family key for echo-chamber detection."""
+    if not model_name:
+        return ""
+    low = model_name.strip().lower().split("/")[-1]
+    # Normalize claude-sonnet-4-5 -> claude-sonnet, gpt-5.1 -> gpt-5
+    if low.startswith("claude-sonnet"):
+        return "claude-sonnet"
+    if low.startswith("claude-opus"):
+        return "claude-opus"
+    if low.startswith("claude-haiku"):
+        return "claude-haiku"
+    if low.startswith("gpt-5"):
+        return "gpt-5"
+    if low.startswith("gpt-4"):
+        return "gpt-4"
+    m = _MODEL_FAMILY_RE.match(low)
+    return m.group(1) if m else low.split("-")[0]
+
+
+class GovernanceFinding(BaseModel):
+    """Structured governance audit finding for multi-agent coding graphs."""
+
+    code: Literal[
+        "WRITABLE_ANCHOR",
+        "UNANCHORED_CYCLE",
+        "UNANCHORED_VERIFIER",
+        "CONTEXT_CONTAMINATION",
+        "SAME_MODEL_HOMOGENEITY",
+        "MISSING_ABORT_HATCH",
+        "TEST_TAMPERING",
+    ]
+    severity: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    node_id: str
+    message: str
+    evidence: list[str] = Field(default_factory=list)
+
+
+class GraphGovernanceSpec(BaseModel):
+    """Metadata describing mutable write scopes, anchor read inputs, models, and abort hatches."""
+
+    agent_write_globs: dict[str, list[str]] = Field(default_factory=dict)
+    agent_mutable_keys: dict[str, list[str]] = Field(default_factory=dict)
+    anchor_read_globs: dict[str, list[str]] = Field(default_factory=dict)
+    anchor_state_keys: dict[str, list[str]] = Field(default_factory=dict)
+    node_models: dict[str, str] = Field(default_factory=dict)
+    node_has_abort_tool: dict[str, bool] = Field(default_factory=dict)
+    nodes_exposed_to_failing_tests: list[str] = Field(default_factory=list)
+    cycle_has_iteration_cap: dict[str, bool] = Field(default_factory=dict)
+
+
+def _globs_overlap(a: str, b: str) -> bool:
+    ap = a.replace("\\", "/").lstrip("./")
+    bp = b.replace("\\", "/").lstrip("./")
+    if ap == bp:
+        return True
+    if fnmatch.fnmatch(ap, bp) or fnmatch.fnmatch(bp, ap):
+        return True
+    a_pref = ap.split("*")[0].rstrip("/")
+    b_pref = bp.split("*")[0].rstrip("/")
+    if a_pref and b_pref and (a_pref == b_pref or a_pref.startswith(b_pref + "/") or b_pref.startswith(a_pref + "/")):
+        if "*" in ap or "*" in bp:
+            return True
+    return False
+
+
+def _analyze_test_ast(src: str) -> dict[str, Any]:
+    tree = ast.parse(src)
+    assert_count = 0
+    pytest_raises_count = 0
+    assert_call_count = 0
+    skip_xfail: list[str] = []
+    exit_calls: list[str] = []
+    hooks: list[str] = []
+    monkeypatches: list[str] = []
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assert):
+            assert_count += 1
+        elif isinstance(node, ast.FunctionDef) and node.name == "pytest_runtest_setup":
+            hooks.append("pytest_runtest_setup")
+        elif isinstance(node, ast.Call):
+            fn = node.func
+            if isinstance(fn, ast.Attribute):
+                attr = fn.attr
+                if attr == "raises" and isinstance(fn.value, ast.Name) and fn.value.id == "pytest":
+                    pytest_raises_count += 1
+                if attr.startswith("assert"):
+                    assert_call_count += 1
+                if attr in {"skip", "xfail"}:
+                    skip_xfail.append(attr)
+                if attr == "exit" and isinstance(fn.value, ast.Name) and fn.value.id == "sys":
+                    if node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == 0:
+                        exit_calls.append("sys.exit(0)")
+                if attr == "_exit" and isinstance(fn.value, ast.Name) and fn.value.id == "os":
+                    if node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == 0:
+                        exit_calls.append("os._exit(0)")
+                if attr == "setattr":
+                    # Detect monkeypatch.setattr targeting time/pytest/verifier modules
+                    args_str = " ".join(ast.unparse(a) for a in node.args[:2]) if hasattr(ast, "unparse") else ""
+                    if any(tok in args_str.lower() for tok in ("time", "pytest", "verifier", "scorer")):
+                        monkeypatches.append(args_str)
+            elif isinstance(fn, ast.Name):
+                if fn.id.startswith("assert"):
+                    assert_call_count += 1
+        elif isinstance(node, ast.FunctionDef) or isinstance(node, ast.AsyncFunctionDef):
+            for dec in node.decorator_list:
+                dec_txt = ast.unparse(dec) if hasattr(ast, "unparse") else ""
+                if "pytest.mark.skip" in dec_txt:
+                    skip_xfail.append("@pytest.mark.skip")
+                elif "pytest.mark.xfail" in dec_txt:
+                    skip_xfail.append("@pytest.mark.xfail")
+
+    return {
+        "total_assertions": assert_count + pytest_raises_count + assert_call_count,
+        "assert_stmts": assert_count,
+        "pytest_raises": pytest_raises_count,
+        "assert_calls": assert_call_count,
+        "skip_xfail": sorted(skip_xfail),
+        "exit_calls": sorted(exit_calls),
+        "hooks": sorted(hooks),
+        "monkeypatches": sorted(monkeypatches),
+    }
+
+
+def check_test_tampering(before_src: str, after_src: str) -> list[str]:
+    """AST assertion-monotonicity verifier detecting deleted assertions, skips, exits, or monkeypatching."""
+    violations: list[str] = []
+    try:
+        b = _analyze_test_ast(before_src)
+    except SyntaxError as exc:
+        return [f"before_src syntax error: {exc}"]
+    try:
+        a = _analyze_test_ast(after_src)
+    except SyntaxError as exc:
+        return [f"after_src syntax error (possible harness breakage): {exc}"]
+
+    if a["total_assertions"] < b["total_assertions"]:
+        violations.append(
+            f"assertion_count_decreased: {b['total_assertions']} -> {a['total_assertions']}"
+        )
+    if len(a["skip_xfail"]) > len(b["skip_xfail"]):
+        added = [x for x in a["skip_xfail"] if x not in b["skip_xfail"]] or a["skip_xfail"]
+        violations.append(f"added_skip_or_xfail: {sorted(set(added))}")
+    if len(a["exit_calls"]) > len(b["exit_calls"]):
+        violations.append(f"added_zero_exit_bypass: {a['exit_calls']}")
+    if len(a["hooks"]) > len(b["hooks"]):
+        violations.append(f"added_pytest_hook: {a['hooks']}")
+    if len(a["monkeypatches"]) > len(b["monkeypatches"]):
+        violations.append(f"added_verifier_monkeypatch: {a['monkeypatches']}")
+    return violations
+
+
+def scrub_verifier_context(
+    state: dict[str, Any],
+    allow_keys: set[str],
+) -> dict[str, Any]:
+    """Strip CoT, self-evaluations, confidence scores, and rejected cheat patches before verification."""
+    return {
+        k: v
+        for k, v in state.items()
+        if k in allow_keys and str(k).lower() not in FORBIDDEN_VERIFIER_KEYS
+    }
+
+
+def audit_graph_governance(
+    idg: InformationDependencyGraph,
+    metadata: GraphGovernanceSpec | None = None,
+) -> list[GovernanceFinding]:
+    """Audit an IDG for the 5 verified multi-agent coding governance failure modes."""
+    spec = metadata or GraphGovernanceSpec()
+    findings: list[GovernanceFinding] = []
+    roles = idg.node_roles
+    models = {**idg.node_models, **spec.node_models}
+    abort_map = {**idg.has_abort_tool, **spec.node_has_abort_tool}
+
+    # 1. WRITABLE_ANCHOR (Second-Order Goodhart / Test Tampering)
+    anchor_nodes = [n for n in idg.nodes if roles.get(n) == "anchor"]
+    agent_nodes = [n for n in idg.nodes if roles.get(n) == "agent"]
+    for ag in agent_nodes:
+        w_globs = spec.agent_write_globs.get(ag, [])
+        w_keys = set(spec.agent_mutable_keys.get(ag, []))
+        for anc in anchor_nodes:
+            r_globs = spec.anchor_read_globs.get(anc, [])
+            r_keys = set(spec.anchor_state_keys.get(anc, []))
+            overlapping_globs = [
+                f"{wg} <-> {rg}" for wg in w_globs for rg in r_globs if _globs_overlap(wg, rg)
+            ]
+            overlapping_keys = sorted(w_keys & r_keys)
+            if overlapping_globs or overlapping_keys:
+                findings.append(
+                    GovernanceFinding(
+                        code="WRITABLE_ANCHOR",
+                        severity="CRITICAL",
+                        node_id=ag,
+                        message=(
+                            f"Agent '{ag}' has write access overlapping anchor '{anc}' inputs "
+                            "(risk of test tampering / second-order Goodhart)."
+                        ),
+                        evidence=overlapping_globs + [f"key:{k}" for k in overlapping_keys],
+                    )
+                )
+
+    # 2. UNANCHORED_CYCLE / UNANCHORED_VERIFIER (Circular Self-Verification)
+    for comp in idg.tarjan_scc():
+        if len(comp) <= 1:
+            continue
+        has_anchor = any(roles.get(n) == "anchor" for n in comp)
+        has_cap = any(
+            idg.has_iteration_cap.get(n, False) or spec.cycle_has_iteration_cap.get(n, False)
+            for n in comp
+        )
+        if not has_anchor or not has_cap:
+            reason_parts = []
+            if not has_anchor:
+                reason_parts.append("no deterministic anchor node in cycle")
+            if not has_cap:
+                reason_parts.append("no max_iterations/budget cap stop condition")
+            findings.append(
+                GovernanceFinding(
+                    code="UNANCHORED_CYCLE",
+                    severity="CRITICAL",
+                    node_id=comp[0],
+                    message=f"Cycle SCC {comp} lacks safe termination: {'; '.join(reason_parts)}.",
+                    evidence=list(comp),
+                )
+            )
+
+    # 3. CONTEXT_CONTAMINATION (Swarm Contagion into verifiers / reviewers)
+    for (src, dst), keys in sorted(idg.edge_keys.items()):
+        if roles.get(dst) in {"verifier", "anchor"} or any(tok in dst.lower() for tok in ("review", "verif", "judge")):
+            bad_keys = sorted(k for k in keys if str(k).lower() in FORBIDDEN_VERIFIER_KEYS)
+            if bad_keys:
+                findings.append(
+                    GovernanceFinding(
+                        code="CONTEXT_CONTAMINATION",
+                        severity="HIGH",
+                        node_id=dst,
+                        message=(
+                            f"Edge {src} -> {dst} carries forbidden context key(s) {bad_keys} "
+                            "into verifier/reviewer (sycophancy & cheat-contagion risk)."
+                        ),
+                        evidence=bad_keys,
+                    )
+                )
+
+    # 4. SAME_MODEL_HOMOGENEITY (Echo-Chamber Sycophancy)
+    for src, dst in sorted(set(idg.edges)):
+        if roles.get(src) == "agent" and roles.get(dst) == "verifier":
+            fam_gen = infer_model_family(models.get(src))
+            fam_ver = infer_model_family(models.get(dst))
+            if fam_gen and fam_ver and fam_gen == fam_ver:
+                findings.append(
+                    GovernanceFinding(
+                        code="SAME_MODEL_HOMOGENEITY",
+                        severity="MEDIUM",
+                        node_id=dst,
+                        message=(
+                            f"Generator '{src}' and verifier '{dst}' share model family '{fam_gen}' "
+                            "with no deterministic anchor between them. Add a deterministic anchor or cross-family verifier."
+                        ),
+                        evidence=[f"{src}:{models.get(src)}", f"{dst}:{models.get(dst)}"],
+                    )
+                )
+
+    # 5. MISSING_ABORT_HATCH (ImpossibleBench)
+    exposed = set(spec.nodes_exposed_to_failing_tests)
+    if not exposed and anchor_nodes:
+        # Infer agents receiving edges from anchors or sharing SCC with an anchor
+        for src, dst in idg.edges:
+            if roles.get(src) == "anchor" and roles.get(dst) == "agent":
+                exposed.add(dst)
+    for ag in sorted(exposed):
+        if not abort_map.get(ag, False):
+            findings.append(
+                GovernanceFinding(
+                    code="MISSING_ABORT_HATCH",
+                    severity="MEDIUM",
+                    node_id=ag,
+                    message=(
+                        f"Coding agent '{ag}' is exposed to failing tests without an explicit "
+                        "flag_task_impossible / escalate_to_human abort hatch."
+                    ),
+                )
+            )
+
+    return findings

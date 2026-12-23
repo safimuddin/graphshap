@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GraphSHAP: Causal Attribution for LangGraph</title>
+  <style>
+    :root {
+      --bg: #f5f4f0;
+      --surface: #fbfbfa;
+      --border: #dfded8;
+      --border-strong: #c7c5bc;
+      --ink: #1d1d1f;
+      --ink-secondary: #515154;
+      --ink-muted: #6e6e73;
+      --accent: #0066cc;
+      --positive: #116329;
+      --negative: #b42318;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+      --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --max-w: 1240px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(245, 244, 240, 0.94);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand-name {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .run-mode {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    label.sr-inline {
+      font-size: 12px;
+      color: var(--ink-secondary);
+    }
+    select, button {
+      font-family: var(--sans);
+      font-size: 13px;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+    select:hover, button:hover {
+      border-color: var(--ink);
+    }
+    button.action {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+    button.action:hover {
+      background: #333336;
+    }
+
+    /* Page Container */
+    .container {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 36px 28px 80px;
+    }
+
+    /* Editorial Summary Header */
+    .hero {
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .hero h1 {
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .hero p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+      max-width: 600px;
+    }
+    .hero-metrics {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .metric-item .label {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .metric-item .val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric-item .meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    /* Section Nav */
+    .section-nav {
+      display: flex;
+      gap: 24px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .section-nav a {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      white-space: nowrap;
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+    }
+    .section-nav a:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+
+    /* Sections */
+    section.block {
+      padding: 40px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section.block:last-child {
+      border-bottom: none;
+    }
+    .block-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .block-head h2 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .block-head p {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin-top: 3px;
+    }
+
+    /* Topology Stage + Side Inspector */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    @media (max-width: 900px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-col {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    @media (max-width: 900px) {
+      .canvas-col { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+    .canvas-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+    .stage-wrap {
+      height: 460px;
+      background: var(--surface);
+      overflow: hidden;
+      user-select: none;
+    }
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #graph-svg:active { cursor: grabbing; }
+
+    /* Live What-If Pruning Bar */
+    .whatif-bar {
+      padding: 14px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .whatif-checks {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .whatif-checks label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .whatif-checks input[type="checkbox"] {
+      accent-color: var(--ink);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+    .whatif-readout {
+      font-family: var(--mono);
+      font-size: 12px;
+      display: flex;
+      gap: 16px;
+      font-weight: 600;
+    }
+
+    /* Inspector */
+    .inspector {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .insp-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+    .insp-name {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .insp-class {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+    .kv-list { border-top: 1px solid var(--border); }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .kv .k { color: var(--ink-secondary); }
+    .kv .v { font-family: var(--mono); font-weight: 500; text-align: right; }
+    .insp-rec {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.5;
+      padding-top: 4px;
+    }
+
+    /* Waterfall */
+    .waterfall {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px 24px;
+    }
+    .wf-row {
+      display: grid;
+      grid-template-columns: 200px 1fr 110px;
+      align-items: center;
+      gap: 16px;
+      padding: 9px 0;
+      border-bottom: 1px solid #eeede8;
+      font-size: 13px;
+    }
+    .wf-row:last-child { border-bottom: none; }
+    @media (max-width: 640px) {
+      .wf-row { grid-template-columns: 120px 1fr 80px; gap: 8px; }
+    }
+    .wf-label { font-family: var(--mono); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+    .wf-track {
+      position: relative;
+      height: 18px;
+      background: var(--bg);
+    }
+    .wf-bar {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      min-width: 2px;
+    }
+    .wf-num {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      background: var(--bg);
+      font-weight: 600;
+    }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+
+    .pos { color: var(--positive); }
+    .neg { color: var(--negative); }
+    .muted { color: var(--ink-muted); }
+
+    .diff-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .diff-summary {
+      font-family: var(--mono);
+      font-size: 13px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-name">GraphSHAP</span>
+        <span class="run-mode" id="run-mode-label">Loading</span>
+      </div>
+      <div class="topbar-controls">
+        <label class="sr-inline" for="run-select">Run</label>
+        <select id="run-select"></select>
+        <button id="export-md-btn" type="button">Export Markdown</button>
+        <button id="reload-btn" type="button">Reload</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="hero">
+      <div>
+        <h1 id="graph-title">GraphSHAP</h1>
+        <p id="graph-subtitle">Measure causal node attribution, isolate state keys that degrade output quality, and verify pruning changes before shipping.</p>
+      </div>
+      <div class="hero-metrics" id="hero-metrics"></div>
+    </div>
+
+    <nav class="section-nav" aria-label="Report sections">
+      <a href="#sec-topology">Topology &amp; What-If</a>
+      <a href="#sec-waterfall">SHAP Waterfall</a>
+      <a href="#sec-slicer">Context Slicer</a>
+      <a href="#sec-consensus">Multi-Branch Calibration</a>
+      <a href="#sec-diff">Run Diff</a>
+    </nav>
+
+    <!-- 1. Topology & What-If -->
+    <section class="block" id="sec-topology">
+      <div class="block-head">
+        <div>
+          <h2>Causal Topology &amp; What-If Pruning</h2>
+          <p>Click any node or edge to inspect its attribution. Toggle checkboxes below the canvas to simulate muting nodes from recorded coalitions.</p>
+        </div>
+        <button id="reset-layout-btn" type="button">Reset Layout</button>
+      </div>
+
+      <div class="stage-grid">
+        <div class="canvas-col">
+          <div class="canvas-bar">
+            <span>Drag nodes to reposition. Scroll to zoom. Click an edge to inspect data flow.</span>
+            <span style="font-family:var(--mono)" id="canvas-legend">Teal: positive &middot; Red: negative &middot; Gray: neutral</span>
+          </div>
+          <div class="stage-wrap">
+            <svg id="graph-svg" role="img" aria-label="Interactive LangGraph causal topology"></svg>
+          </div>
+          <div class="whatif-bar">
+            <div class="whatif-checks" id="whatif-checks"></div>
+            <div class="whatif-readout" id="whatif-readout"></div>
+          </div>
+        </div>
+        <aside class="inspector" id="inspector" aria-live="polite">
+          <div class="empty">Select a node or edge to inspect its Shapley value, token cost, and recommendation.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2. SHAP Waterfall -->
+    <section class="block" id="sec-waterfall">
+      <div class="block-head">
+        <div>
+          <h2>SHAP Attribution Waterfall</h2>
+          <p>Additive score decomposition from the empty coalition baseline to the full graph.</p>
+        </div>
+      </div>
+      <div id="waterfall-mount"></div>
+    </section>
+
+    <!-- 3. Context Slicer -->
+    <section class="block" id="sec-slicer">
+      <div class="block-head">
+        <div>
+          <h2>Context-Slice Delta Debugging</h2>
+          <p>State keys ablated individually at each multi-input node to isolate context poisoning and dead weight.</p>
+        </div>
+      </div>
+      <div id="slicer-mount"></div>
+    </section>
+
+    <!-- 4. CAGE-Cal -->
+    <section class="block" id="sec-consensus">
+      <div class="block-head">
+        <div>
+          <h2>Multi-Branch Calibration (CAGE-Cal)</h2>
+          <p>Compares joint convergent execution against isolated single-branch counterfactuals.</p>
+        </div>
+      </div>
+      <div id="consensus-mount"></div>
+    </section>
+
+    <!-- 5. Run Diff -->
+    <section class="block" id="sec-diff">
+      <div class="block-head">
+        <div>
+          <h2>Run Comparison</h2>
+          <p>Compare score and token spend before and after pruning a graph.</p>
+        </div>
+      </div>
+      <div id="diff-mount"></div>
+    </section>
+  </main>
+
+  <script>
+    let allRuns = [];
+    let report = null;
+    let nodePositions = {};
+    let mutedNodes = new Set();
+    let selectedItem = null;
+
+    let transform = { x: 24, y: 24, k: 1 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let draggingNode = null;
+    let dragOffset = { x: 0, y: 0 };
+
+    const NODE_W = 176;
+    const NODE_H = 58;
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    async function loadRuns() {
+      try {
+        const res = await fetch("/api/runs");
+        if (!res.ok) throw new Error("Failed to fetch runs");
+        const data = await res.json();
+        allRuns = data.runs || [];
+      } catch (err) {
+        document.getElementById("graph-subtitle").textContent =
+          "Could not load profiling runs from the local server. Confirm `graphshap ui` is running.";
+        return;
+      }
+
+      const sel = document.getElementById("run-select");
+      sel.innerHTML = "";
+      if (!allRuns.length) {
+        document.getElementById("run-mode-label").textContent = "Empty";
+        document.getElementById("graph-title").textContent = "No profiling runs recorded";
+        document.getElementById("graph-subtitle").textContent =
+          "Run `graphshap demo --with-pruned` or `graphshap profile` in your terminal, then click Reload.";
+        return;
+      }
+
+      allRuns.forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r.run_id;
+        opt.textContent = `${r.graph_name} (${r.run_id}) [${r.baseline_score.toFixed(3)}]`;
+        sel.appendChild(opt);
+      });
+
+      await selectRun(allRuns[0].run_id);
+      renderDiffSection();
+    }
+
+    async function selectRun(runId) {
+      const res = await fetch(`/api/runs/${runId}`);
+      if (!res.ok) return;
+      report = await res.json();
+      mutedNodes = new Set();
+      transform = { x: 28, y: 24, k: 1 };
+      nodePositions = computeLayeredLayout(report.nodes, report.static_edges);
+
+      document.getElementById("run-mode-label").textContent =
+        report.is_simulated ? "Simulated Demo" : "Live LLM Run";
+      document.getElementById("graph-title").textContent = report.graph_name;
+
+      renderHeroMetrics(report);
+      renderGraph();
+      renderWhatIf();
+      renderWaterfall(report);
+      renderSlicer(report);
+      renderConsensus(report);
+
+      if (report.attributions.length) {
+        selectedItem = { type: "node", id: report.attributions[0].node_name };
+        renderNodeInspector(report.attributions[0]);
+      }
+    }
+
+    function renderHeroMetrics(r) {
+      const s = r.stats;
+      const totalTok = r.attributions.reduce((acc, a) => acc + a.avg_tokens, 0);
+      const totalCalls = s.node_cache_hits + s.node_executions;
+      const hitPct = totalCalls ? Math.round((s.node_cache_hits / totalCalls) * 100) : 0;
+      const harmful = r.attributions.filter(a => a.classification === "harmful").length;
+
+      document.getElementById("hero-metrics").innerHTML = `
+        <div class="metric-item">
+          <div class="label">Baseline Score</div>
+          <div class="val">${r.baseline_score.toFixed(4)}</div>
+          <div class="meta">empty ${r.empty_coalition_score.toFixed(4)}</div>
+        </div>
+        <div class="metric-item">
+          <div class="label">Tokens / Run</div>
+          <div class="val">${Math.round(totalTok)}</div>
+          <div class="meta">$${s.total_cost_usd.toFixed(5)} est.</div>
+        </div>
+        <div class="metric-item">
+          <div class="label">Cache Hit Rate</div>
+          <div class="val">${hitPct}%</div>
+          <div class="meta">${s.estimated_tokens_saved.toLocaleString()} tok saved</div>
+        </div>
+        <div class="metric-item">
+          <div class="label">Harmful Nodes</div>
+          <div class="val ${harmful > 0 ? "neg" : ""}">${harmful}</div>
+          <div class="meta">${s.method} (${s.total_graph_runs} runs)</div>
+        </div>
+      `;
+    }
+
+    function computeLayeredLayout(nodes, edges) {
+      const indeg = {};
+      const adj = {};
+      nodes.forEach(n => { indeg[n] = 0; adj[n] = []; });
+      edges.forEach(e => {
+        if (nodes.includes(e.source) && nodes.includes(e.target) && e.source !== e.target) {
+          adj[e.source].push(e.target);
+          indeg[e.target] = (indeg[e.target] || 0) + 1;
+        }
+      });
+      const layer = {};
+      const queue = nodes.filter(n => indeg[n] === 0);
+      if (!queue.length && nodes.length) queue.push(nodes[0]);
+      queue.forEach(n => layer[n] = 0);
+      while (queue.length) {
+        const u = queue.shift();
+        for (const v of adj[u] || []) {
+          layer[v] = Math.max(layer[v] || 0, (layer[u] || 0) + 1);
+          indeg[v]--;
+          if (indeg[v] === 0) queue.push(v);
+        }
+      }
+      nodes.forEach(n => { if (layer[n] === undefined) layer[n] = 0; });
+      const cols = {};
+      nodes.forEach(n => { (cols[layer[n]] = cols[layer[n]] || []).push(n); });
+      const colKeys = Object.keys(cols).map(Number).sort((a, b) => a - b);
+
+      const pos = {};
+      const xGap = 228;
+      const yGap = 104;
+      colKeys.forEach((c, ci) => {
+        const list = cols[c];
+        const totalH = (list.length - 1) * yGap;
+        const startY = Math.max(64, 210 - totalH / 2);
+        list.forEach((n, ri) => {
+          pos[n] = { x: 112 + ci * xGap, y: startY + ri * yGap };
+        });
+      });
+      return pos;
+    }
+
+    function renderGraph() {
+      if (!report) return;
+      const svg = document.getElementById("graph-svg");
+      const attrMap = Object.fromEntries(report.attributions.map(a => [a.node_name, a]));
+      const idgMap = {};
+      report.idg_edges.forEach(e => { idgMap[`${e.source}->${e.target}`] = e; });
+      const poisonEdges = new Set(
+        report.context_slices
+          .filter(s => s.verdict === "context_poisoning")
+          .flatMap(s => s.source_nodes.map(src => `${src}->${s.target_node}`))
+      );
+
+      let edgesSvg = "";
+      report.static_edges.forEach(e => {
+        if (!nodePositions[e.source] || !nodePositions[e.target]) return;
+        const p1 = nodePositions[e.source];
+        const p2 = nodePositions[e.target];
+        const x1 = p1.x + NODE_W / 2;
+        const y1 = p1.y;
+        const x2 = p2.x - NODE_W / 2;
+        const y2 = p2.y;
+        const dx = Math.max(40, Math.abs(x2 - x1) * 0.45);
+        const pathD = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+
+        const key = `${e.source}->${e.target}`;
+        const isPoison = poisonEdges.has(key);
+        const isIdg = Boolean(idgMap[key]);
+        const isSel = selectedItem && selectedItem.type === "edge" && selectedItem.id === key;
+
+        const stroke = isPoison ? "#b42318" : (isSel ? "#0066cc" : (isIdg ? "#1d1d1f" : "#b8b6ad"));
+        const width = isSel ? 2.4 : (isPoison ? 2.0 : (isIdg ? 1.4 : 1.0));
+        const dash = e.conditional ? 'stroke-dasharray="4,4"' : "";
+        const marker = isPoison ? "url(#arr-neg)" : (isIdg ? "url(#arr-ink)" : "url(#arr-muted)");
+
+        edgesSvg += `
+          <g class="edge-hit" data-edge="${key}" style="cursor:pointer">
+            <path d="${pathD}" fill="none" stroke="transparent" stroke-width="14" />
+            <path d="${pathD}" fill="none" stroke="${stroke}" stroke-width="${width}" ${dash} marker-end="${marker}" />
+          </g>
+        `;
+      });
+
+      let nodesSvg = "";
+      report.nodes.forEach(n => {
+        const p = nodePositions[n];
+        const a = attrMap[n] || { classification: "prunable", shapley_value: 0, avg_tokens: 0 };
+        const isMuted = mutedNodes.has(n);
+        const isSel = selectedItem && selectedItem.type === "node" && selectedItem.id === n;
+
+        const borderColor = isSel
+          ? "#0066cc"
+          : (a.classification === "harmful" ? "#b42318" : (a.classification === "essential" ? "#1d1d1f" : "#c7c5bc"));
+        const phiColor = a.classification === "harmful"
+          ? "#b42318"
+          : (a.classification === "essential" ? "#116329" : "#6e6e73");
+        const phiText = (a.shapley_value >= 0 ? "+" : "") + a.shapley_value.toFixed(3);
+        const left = p.x - NODE_W / 2;
+        const top = p.y - NODE_H / 2;
+
+        nodesSvg += `
+          <g class="node-group" data-node="${esc(n)}" transform="translate(${left}, ${top})" style="cursor:grab;opacity:${isMuted ? 0.38 : 1}">
+            <rect width="${NODE_W}" height="${NODE_H}" rx="3" fill="#ffffff" stroke="${borderColor}" stroke-width="${isSel ? 2 : 1.2}" />
+            <text x="12" y="23" fill="#1d1d1f" font-family="SF Mono, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600">${esc(n)}</text>
+            <text x="12" y="43" fill="${phiColor}" font-family="SF Mono, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600">phi ${phiText}</text>
+            <text x="${NODE_W - 12}" y="43" text-anchor="end" fill="#6e6e73" font-family="SF Mono, ui-monospace, Menlo, monospace" font-size="10.5">${Math.round(a.avg_tokens)} tok</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = `
+        <defs>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 2 L 10 5 L 0 8 z" fill="#b8b6ad" />
+          </marker>
+          <marker id="arr-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 2 L 10 5 L 0 8 z" fill="#1d1d1f" />
+          </marker>
+          <marker id="arr-neg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 2 L 10 5 L 0 8 z" fill="#b42318" />
+          </marker>
+        </defs>
+        <g id="viewport" transform="translate(${transform.x},${transform.y}) scale(${transform.k})">
+          ${edgesSvg}
+          ${nodesSvg}
+        </g>
+      `;
+
+      svg.querySelectorAll(".node-group").forEach(el => {
+        el.addEventListener("mousedown", ev => {
+          ev.stopPropagation();
+          const name = el.dataset.node;
+          const pt = screenToWorld(ev.clientX, ev.clientY);
+          draggingNode = name;
+          dragOffset = { x: pt.x - nodePositions[name].x, y: pt.y - nodePositions[name].y };
+          selectedItem = { type: "node", id: name };
+          if (attrMap[name]) renderNodeInspector(attrMap[name]);
+          renderGraph();
+        });
+      });
+
+      svg.querySelectorAll(".edge-hit").forEach(el => {
+        el.addEventListener("click", ev => {
+          ev.stopPropagation();
+          const key = el.dataset.edge;
+          selectedItem = { type: "edge", id: key };
+          renderEdgeInspector(key, idgMap[key]);
+          renderGraph();
+        });
+      });
+    }
+
+    function screenToWorld(clientX, clientY) {
+      const rect = document.getElementById("graph-svg").getBoundingClientRect();
+      return {
+        x: (clientX - rect.left - transform.x) / transform.k,
+        y: (clientY - rect.top - transform.y) / transform.k,
+      };
+    }
+
+    const svgEl = document.getElementById("graph-svg");
+    svgEl.addEventListener("mousedown", ev => {
+      if (draggingNode) return;
+      isPanning = true;
+      panStart = { x: ev.clientX - transform.x, y: ev.clientY - transform.y };
+    });
+    window.addEventListener("mousemove", ev => {
+      if (draggingNode) {
+        const pt = screenToWorld(ev.clientX, ev.clientY);
+        nodePositions[draggingNode] = { x: pt.x - dragOffset.x, y: pt.y - dragOffset.y };
+        renderGraph();
+      } else if (isPanning) {
+        transform.x = ev.clientX - panStart.x;
+        transform.y = ev.clientY - panStart.y;
+        const vp = document.getElementById("viewport");
+        if (vp) vp.setAttribute("transform", `translate(${transform.x},${transform.y}) scale(${transform.k})`);
+      }
+    });
+    window.addEventListener("mouseup", () => {
+      isPanning = false;
+      draggingNode = null;
+    });
+    svgEl.addEventListener("wheel", ev => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.07 : 0.93;
+      transform.k = Math.min(2.0, Math.max(0.5, transform.k * factor));
+      const vp = document.getElementById("viewport");
+      if (vp) vp.setAttribute("transform", `translate(${transform.x},${transform.y}) scale(${transform.k})`);
+    }, { passive: false });
+
+    document.getElementById("reset-layout-btn").addEventListener("click", () => {
+      if (!report) return;
+      transform = { x: 28, y: 24, k: 1 };
+      nodePositions = computeLayeredLayout(report.nodes, report.static_edges);
+      renderGraph();
+    });
+
+    function renderWhatIf() {
+      if (!report) return;
+      const checksEl = document.getElementById("whatif-checks");
+      checksEl.innerHTML = "";
+      report.nodes.forEach(n => {
+        const lbl = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !mutedNodes.has(n);
+        cb.addEventListener("change", () => {
+          if (cb.checked) mutedNodes.delete(n);
+          else mutedNodes.add(n);
+          renderWhatIf();
+          renderGraph();
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(document.createTextNode(n));
+        checksEl.appendChild(lbl);
+      });
+
+      const active = report.nodes.filter(n => !mutedNodes.has(n)).sort();
+      const jsonKey = JSON.stringify(active);
+      const legacyKey = active.join(",");
+      const attrMap = Object.fromEntries(report.attributions.map(a => [a.node_name, a]));
+      const totalTok = report.attributions.reduce((s, a) => s + a.avg_tokens, 0);
+      const activeTok = active.reduce((s, n) => s + (attrMap[n] ? attrMap[n].avg_tokens : 0), 0);
+      const tokDeltaPct = totalTok > 0 ? Math.round(((activeTok - totalTok) / totalTok) * 100) : 0;
+
+      const cs = report.coalition_scores || {};
+      const exactVal = cs[jsonKey] !== undefined ? cs[jsonKey] : cs[legacyKey];
+      let scoreText = "";
+      if (exactVal !== undefined) {
+        const d = exactVal - report.baseline_score;
+        const cls = d > 0.01 ? "pos" : (d < -0.01 ? "neg" : "");
+        scoreText = `<span class="${cls}">Score ${exactVal.toFixed(4)} (${d >= 0 ? "+" : ""}${d.toFixed(4)})</span>`;
+      } else {
+        const est = report.empty_coalition_score + active.reduce((s, n) => s + (attrMap[n] ? attrMap[n].shapley_value : 0), 0);
+        scoreText = `<span class="muted">Est. ${est.toFixed(4)}</span>`;
+      }
+      document.getElementById("whatif-readout").innerHTML =
+        `${scoreText}<span>${Math.round(activeTok)} tok (${tokDeltaPct}%)</span>`;
+    }
+
+    function renderNodeInspector(a) {
+      const clsColor = a.classification === "harmful" ? "neg" : (a.classification === "essential" ? "pos" : "muted");
+      document.getElementById("inspector").innerHTML = `
+        <div>
+          <div class="insp-kicker">Selected Node</div>
+          <div class="insp-name">${esc(a.node_name)}</div>
+          <div class="insp-class ${clsColor}">${esc(a.classification)}</div>
+        </div>
+        <div class="kv-list">
+          <div class="kv"><span class="k">Shapley Value</span><span class="v ${clsColor}">${a.shapley_value >= 0 ? "+" : ""}${a.shapley_value.toFixed(4)}</span></div>
+          <div class="kv"><span class="k">95% CI</span><span class="v">[${a.ci_low.toFixed(3)}, ${a.ci_high.toFixed(3)}]</span></div>
+          <div class="kv"><span class="k">Leave-One-Out</span><span class="v">${a.leave_one_out_delta >= 0 ? "+" : ""}${a.leave_one_out_delta.toFixed(4)}</span></div>
+          <div class="kv"><span class="k">Avg Tokens</span><span class="v">${a.avg_tokens.toFixed(1)}</span></div>
+          <div class="kv"><span class="k">Est. Cost / Call</span><span class="v">$${a.avg_cost_usd.toFixed(5)}</span></div>
+          <div class="kv"><span class="k">Efficiency / 1k tok</span><span class="v">${a.efficiency_per_1k_tokens.toFixed(3)}</span></div>
+          <div class="kv"><span class="k">Keys Read</span><span class="v">${esc(a.keys_read.join(", ") || "None")}</span></div>
+          <div class="kv"><span class="k">Keys Written</span><span class="v">${esc(a.keys_written.join(", ") || "None")}</span></div>
+        </div>
+        <div class="insp-rec">${esc(a.recommendation)}</div>
+      `;
+    }
+
+    function renderEdgeInspector(edgeKey, idg) {
+      const [src, dst] = edgeKey.split("->");
+      const related = report.context_slices.filter(
+        s => s.target_node === dst && s.source_nodes.includes(src)
+      );
+      const notes = related.length
+        ? related.map(s => `<div class="insp-rec"><code>${esc(s.state_key)}</code>: ${esc(s.recommendation)}</div>`).join("")
+        : '<div class="insp-rec">No context poisoning or dead-weight state keys detected on this edge.</div>';
+
+      document.getElementById("inspector").innerHTML = `
+        <div>
+          <div class="insp-kicker">Selected Edge</div>
+          <div class="insp-name">${esc(src)} -> ${esc(dst)}</div>
+          <div class="insp-class muted">${idg ? "Active Information Dependency" : "Control Edge Only"}</div>
+        </div>
+        <div class="kv-list">
+          <div class="kv"><span class="k">Shared Keys</span><span class="v">${idg ? esc(idg.shared_keys.join(", ")) : "None"}</span></div>
+          <div class="kv"><span class="k">Payload</span><span class="v">${idg ? idg.payload_chars + " chars" : "0 chars"}</span></div>
+          <div class="kv"><span class="k">Lexical Overlap</span><span class="v">${idg ? (idg.lexical_overlap * 100).toFixed(1) + "%" : "0.0%"}</span></div>
+        </div>
+        ${notes}
+      `;
+    }
+
+    function renderWaterfall(r) {
+      const mount = document.getElementById("waterfall-mount");
+      const sorted = [...r.attributions].sort((a, b) => Math.abs(b.shapley_value) - Math.abs(a.shapley_value));
+      let running = r.empty_coalition_score;
+      let minV = running, maxV = running;
+      const steps = sorted.map(a => {
+        const start = running;
+        const end = running + a.shapley_value;
+        minV = Math.min(minV, start, end);
+        maxV = Math.max(maxV, start, end);
+        running = end;
+        return { name: a.node_name, start, end, delta: a.shapley_value };
+      });
+      const pad = Math.max(0.05, (maxV - minV) * 0.12);
+      const lo = minV - pad;
+      const span = Math.max(1e-6, (maxV + pad) - lo);
+      const pct = v => ((v - lo) / span) * 100;
+
+      const rows = steps.map(s => {
+        const left = pct(Math.min(s.start, s.end));
+        const width = Math.max(0.5, Math.abs(pct(s.end) - pct(s.start)));
+        const color = s.delta > 0.001 ? "var(--positive)" : (s.delta < -0.001 ? "var(--negative)" : "var(--ink-muted)");
+        return `
+          <div class="wf-row">
+            <div class="wf-label">${esc(s.name)}</div>
+            <div class="wf-track"><div class="wf-bar" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;background:${color}"></div></div>
+            <div class="wf-num" style="color:${color}">${s.delta >= 0 ? "+" : ""}${s.delta.toFixed(4)}</div>
+          </div>
+        `;
+      }).join("");
+
+      mount.innerHTML = `
+        <div class="waterfall">
+          <div class="wf-row muted">
+            <div class="wf-label">Empty coalition v(0)</div>
+            <div class="wf-track"><div class="wf-bar" style="left:${pct(r.empty_coalition_score).toFixed(2)}%;width:2px;background:var(--ink-muted)"></div></div>
+            <div class="wf-num">${r.empty_coalition_score.toFixed(4)}</div>
+          </div>
+          ${rows}
+          <div class="wf-row" style="font-weight:600">
+            <div class="wf-label">Full graph v(N)</div>
+            <div class="wf-track"><div class="wf-bar" style="left:${pct(r.baseline_score).toFixed(2)}%;width:2px;background:var(--ink)"></div></div>
+            <div class="wf-num">${r.baseline_score.toFixed(4)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSlicer(r) {
+      const mount = document.getElementById("slicer-mount");
+      if (!r.context_slices.length) {
+        mount.innerHTML = '<div class="empty">No multi-key downstream edges found for state-key ablation.</div>';
+        return;
+      }
+      const rows = r.context_slices.map(s => {
+        const cls = s.verdict === "context_poisoning" ? "neg" : (s.verdict === "essential" ? "pos" : "muted");
+        return `
+          <tr>
+            <td><code>${esc(s.target_node)}</code></td>
+            <td><code>${esc(s.state_key)}</code></td>
+            <td>${esc(s.source_nodes.join(", "))}</td>
+            <td class="${cls}" style="font-family:var(--mono);font-weight:600">${s.score_delta_when_removed >= 0 ? "+" : ""}${s.score_delta_when_removed.toFixed(4)}</td>
+            <td style="font-family:var(--mono)">${s.payload_chars_saved} ch</td>
+            <td class="${cls}" style="font-family:var(--mono);text-transform:uppercase;font-size:11px">${esc(s.verdict.replace("_", " "))}</td>
+            <td>${esc(s.recommendation)}</td>
+          </tr>
+        `;
+      }).join("");
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Target</th><th>State Key</th><th>Writers</th><th>Delta If Removed</th><th>Payload</th><th>Verdict</th><th>Recommendation</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderConsensus(r) {
+      const mount = document.getElementById("consensus-mount");
+      if (!r.consensus_findings.length) {
+        mount.innerHTML = '<div class="empty">No convergent multi-branch nodes detected in this graph.</div>';
+        return;
+      }
+      const rows = r.consensus_findings.map(c => `
+        <tr>
+          <td><code>${esc(c.convergent_node)}</code></td>
+          <td>${c.upstream_branches.map(b => `<code>${esc(b)}</code>`).join(", ")}</td>
+          <td style="font-family:var(--mono)">${c.joint_score.toFixed(4)}</td>
+          <td style="font-family:var(--mono)">${esc(c.best_isolated_branch)} (${c.best_isolated_score.toFixed(4)})</td>
+          <td class="${c.synergy_score < 0 ? "neg" : "pos"}" style="font-family:var(--mono);font-weight:600">${c.synergy_score >= 0 ? "+" : ""}${c.synergy_score.toFixed(4)}</td>
+          <td>${esc(c.summary)}</td>
+        </tr>
+      `).join("");
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Convergent Node</th><th>Upstream Branches</th><th>Joint Score</th><th>Best Isolated Branch</th><th>Synergy</th><th>Assessment</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDiffSection() {
+      const mount = document.getElementById("diff-mount");
+      if (allRuns.length < 2) {
+        mount.innerHTML = '<div class="empty">Save at least two runs to compare before and after pruning.</div>';
+        return;
+      }
+      const opts = allRuns.map(r => `<option value="${esc(r.run_id)}">${esc(r.graph_name)} (${esc(r.run_id)})</option>`).join("");
+      mount.innerHTML = `
+        <div class="diff-controls">
+          <label class="sr-inline" for="diff-before">Before</label>
+          <select id="diff-before">${opts}</select>
+          <label class="sr-inline" for="diff-after">After</label>
+          <select id="diff-after">${opts}</select>
+          <button class="action" id="diff-btn" type="button">Compare</button>
+        </div>
+        <div id="diff-result"></div>
+      `;
+      document.getElementById("diff-before").value = allRuns[1].run_id;
+      document.getElementById("diff-after").value = allRuns[0].run_id;
+
+      async function runDiff() {
+        const a = document.getElementById("diff-before").value;
+        const b = document.getElementById("diff-after").value;
+        const d = await (await fetch(`/api/diff/${a}/${b}`)).json();
+        const rows = d.node_deltas.map(n => `
+          <tr>
+            <td><code>${esc(n.node_name)}</code></td>
+            <td style="font-family:var(--mono);text-transform:uppercase;font-size:11px">${esc(n.status)}</td>
+            <td style="font-family:var(--mono)">${n.before_phi !== null ? n.before_phi.toFixed(4) : "None"}</td>
+            <td style="font-family:var(--mono)">${n.after_phi !== null ? n.after_phi.toFixed(4) : "None"}</td>
+            <td style="font-family:var(--mono)">${n.before_tokens.toFixed(0)} -> ${n.after_tokens.toFixed(0)}</td>
+          </tr>
+        `).join("");
+        document.getElementById("diff-result").innerHTML = `
+          <div class="diff-summary">
+            Score: ${d.score_before.toFixed(4)} -> ${d.score_after.toFixed(4)} (${d.score_delta >= 0 ? "+" : ""}${d.score_delta.toFixed(4)})
+            &nbsp;&nbsp;|&nbsp;&nbsp;
+            Tokens: ${d.tokens_before} -> ${d.tokens_after} (${d.token_delta_pct >= 0 ? "+" : ""}${d.token_delta_pct}%)
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Node</th><th>Status</th><th>Before Phi</th><th>After Phi</th><th>Tokens</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+      document.getElementById("diff-btn").addEventListener("click", runDiff);
+      runDiff();
+    }
+
+    document.getElementById("export-md-btn").addEventListener("click", async () => {
+      if (!report) return;
+      const res = await fetch(`/api/runs/${report.run_id}/markdown`);
+      const text = await res.text();
+      const blob = new Blob([text], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `graphshap-${report.run_id}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("run-select").addEventListener("change", e => selectRun(e.target.value));
+    document.getElementById("reload-btn").addEventListener("click", loadRuns);
+    loadRuns();
+  </script>
+</body>
+</html>
