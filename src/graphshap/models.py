@@ -1,4 +1,4 @@
-"""Pydantic data models for GraphSHAP v0.2 traces, dual-channel attributions, slices, and reports."""
+"""Pydantic data models for GraphSHAP traces, dual-channel attributions, slices, and reports."""
 
 from __future__ import annotations
 
