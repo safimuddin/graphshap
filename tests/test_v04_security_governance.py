@@ -413,3 +413,16 @@ def test_v04_cli_subcommands_smoke(tmp_path: Path, capsys: pytest.CaptureFixture
     out_a = json.loads(capsys.readouterr().out)
     assert rc_a == 1
     assert any(f["code"] == "UNPROTECTED_SINK" for f in out_a["security_findings"])
+
+    # SARIF 2.1.0 output via CLI and --out
+    sarif_path = tmp_path / "audit.sarif"
+    rc_s = cli_main(["audit", str(graph_json), "--format", "sarif", "--out", str(sarif_path)])
+    assert rc_s == 1
+    sarif = json.loads(sarif_path.read_text(encoding="utf-8"))
+    assert sarif["version"] == "2.1.0"
+    assert len(sarif["runs"]) == 1
+    run = sarif["runs"][0]
+    assert run["tool"]["driver"]["name"] == "GraphSHAP"
+    rule_ids = {r["id"] for r in run["tool"]["driver"]["rules"]}
+    assert "UNPROTECTED_SINK" in rule_ids
+    assert any(res["ruleId"] == "UNPROTECTED_SINK" and res["level"] == "error" for res in run["results"])

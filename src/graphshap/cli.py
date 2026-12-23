@@ -526,12 +526,29 @@ def cmd_audit(args: argparse.Namespace) -> int:
             Path(args.after_test).read_text(encoding="utf-8"),
         )
 
-    payload = {
-        "security_findings": [f.model_dump() for f in sec_findings],  # type: ignore[union-attr]
-        "governance_findings": [f.model_dump() for f in gov_findings],
-        "test_tampering_violations": tamper_violations,
-    }
-    print(json.dumps(payload, indent=2))
+    if args.format == "sarif":
+        from graphshap.audit import findings_to_sarif
+
+        rendered = json.dumps(
+            findings_to_sarif(
+                sec_findings,
+                gov_findings,
+                tamper_violations,
+                artifact_uri=str(args.path),
+            ),
+            indent=2,
+        )
+    else:
+        payload = {
+            "security_findings": [f.model_dump() for f in sec_findings],  # type: ignore[union-attr]
+            "governance_findings": [f.model_dump() for f in gov_findings],
+            "test_tampering_violations": tamper_violations,
+        }
+        rendered = json.dumps(payload, indent=2)
+
+    if args.out:
+        Path(args.out).write_text(rendered + "\n", encoding="utf-8")
+    print(rendered)
 
     fail_severities = {"CRITICAL"} if args.fail_on == "critical" else {"CRITICAL", "HIGH"}
     has_fail = (
@@ -687,6 +704,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("path", help="ExecutionTrace or graph JSON file.")
     p_audit.add_argument("--policy", choices=["coding-agent", "none"], default="coding-agent")
     p_audit.add_argument("--fail-on", choices=["critical", "high"], default="critical")
+    p_audit.add_argument("--format", choices=["json", "sarif"], default="json", help="Output format (JSON or SARIF 2.1.0).")
+    p_audit.add_argument("--out", help="Optional output file path.")
     p_audit.add_argument("--before-test", help="Optional baseline test file for AST tampering check.")
     p_audit.add_argument("--after-test", help="Optional modified test file for AST tampering check.")
     p_audit.set_defaults(func=cmd_audit)

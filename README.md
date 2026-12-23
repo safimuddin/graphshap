@@ -2,6 +2,8 @@
 
 GraphSHAP profiles multi-agent workflows and tells you which nodes, state keys, or untrusted inputs actually caused a failure or wasted tokens. It works with LangGraph, Claude Code logs and hooks, OpenTelemetry traces, and Temporal or Restate event logs.
 
+![GraphSHAP terminal demo](assets/demo.gif)
+
 Tracing tools like LangSmith and Langfuse show you what happened in a run. GraphSHAP reruns masked or attenuated versions of a graph to measure causal impact per node, checks whether untrusted data can reach sensitive tools without an approval gate, and catches agents that game an internal judge while breaking real tests.
 
 The core package depends only on Pydantic v2 and the Python 3.12 standard library. There is no numpy, scipy, networkx, or z3 anywhere in it, and LangGraph is optional.
@@ -65,6 +67,9 @@ Static taint tends to over-block when a model reads a sketchy comment and ignore
 # Audit an ExecutionTrace or graph JSON for taint, gate bypasses, and governance issues
 uv run graphshap audit graph.json --policy coding-agent --fail-on critical
 
+# Export SARIF 2.1.0 for GitHub Code Scanning
+uv run graphshap audit graph.json --format sarif --out audit.sarif
+
 # Check dual-metric Goodhart divergence
 uv run graphshap goodhart dual_outcomes.json
 
@@ -109,11 +114,46 @@ Tested on `mlx-community/Qwen3-14B-4bit` over a >3.5K-token immutable prefix wit
 
 On the 10-mask subset, `prefix_walk_10` evaluated 83.0% fewer prompt tokens and ran 3.7x faster TTFT than `random_10`, and 97.8% fewer / 25.8x faster than `cold_10`.
 
+### Live MLX v0.4.0 suite (5 topologies, 2 models)
+
+Re-run in `examples/LIVE_V02_RESULTS.json` on the current `CoalitionCache` + MGS QR + graph-theory engine across `mlx-community/Qwen3-14B-4bit` and `mlx-community/Qwen4-35B-A3B-4bit` (`vcr_merkle_ok=True`, `eff_gap=+0.00000`, `Harmful F1 = 1.000` on every topology and both models):
+
+| Topology | Adaptive method | Solver | Runs (vs exact) | Cache hits | BCC blocks | Qwen3 wall | Qwen4 wall |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `or_gate_vcr` | `exact_short_circuit` | `exact` | 16 (16) | 11 | 3 | 2.5s (3.5s) | 2.9s (3.3s) |
+| `serial_bloat_guard` | `loo` | `exact` | 10 (16) | 1 | 3 | 5.5s (18.0s) | 21.1s (22.1s) |
+| `cyclic_draft_critic` | `exact_short_circuit` | `exact` | 17 (16) | 7 | 2 | 11.8s (10.8s) | 16.6s (14.7s) |
+| `multi_branch_ensemble` | `adaptive_kernelshap` | `mgs_qr` | 18 (32) | 14 | 1 | 41.2s (68.7s) | 37.4s (66.6s) |
+| `eight_node_research_pipeline` | `adaptive_kernelshap` | `mgs_qr` | 50 (256) | 23 | 2 | 10.5s (58.7s) | 8.2s (35.7s) |
+
+`DoVerVerifier` (`temp=0.4`, `3x3` rollouts) returned `verified_pass (improved_above_mde)`, `delta=+1.000`, `mde=0.050` on both models.
+
+### Real third-party trace ingestion: `Kevin355/Who_and_When`
+
+Downloaded all 184 public JSON logs from HuggingFace (`126` Algorithm-Generated, `58` Hand-Crafted). `import_who_and_when()` loaded every file with `skipped_files=0` (note: Hand-Crafted contains real label casing drift, e.g., `WebSurfer` 31 vs `Websurfer` 2). Because these are static observational logs with no runnable `GraphAdapter`, the table below scores simple structural and heuristic baselines rather than counterfactual Shapley replay:
+
+| Baseline | Algorithm-Generated (126) Top-1 / Top-3 / MRR | Hand-Crafted (58) Top-1 / Top-3 / MRR |
+| :--- | ---: | ---: |
+| `first_speaker` | 0.4921 / 0.4921 / 0.4921 | 0.0000 / 0.0000 / 0.0000 |
+| `last_speaker` | 0.3571 / 0.3571 / 0.3571 | 0.6034 / 0.6034 / 0.6034 |
+| `error_keyword` | 0.2460 / 0.2778 / 0.2606 | 0.1207 / 0.1379 / 0.1293 |
+| `idg_out_degree` | 0.2698 / 0.9048 / 0.5569 | 0.2931 / 0.9310 / 0.6034 |
+| `dom_bottleneck` | 0.3413 / 0.8968 / 0.5946 | 0.2586 / 0.8621 / 0.5739 |
+
+In both subsets, single-heuristic blame flips wildly depending on the framework (`first_speaker` drops from 49.2% to 0.0%), while structural degree and dominator rankings keep the culprit in the top 3 around 86% to 93% of the time (average 3.6 unique agents per trace).
+
+### Real local LangGraph audit: `graph-idea-hunter`
+
+No `~/.claude/projects/*.jsonl` session exists on this machine, so we audited a separate local LangGraph repo (`graph-idea-hunter`: `extract_insights -> researcher <-> skeptic`, all using `gemini-2.5-flash`). GraphSHAP condensed the `researcher <-> skeptic` SCC cycle and surfaced two real findings, exported cleanly to SARIF 2.1.0:
+
+- `UNANCHORED_CYCLE` (`CRITICAL`): the `['researcher', 'skeptic']` loop has no deterministic anchor node in the static spec (in runtime code, `route_after_skeptic` caps iterations at 5).
+- `SAME_MODEL_HOMOGENEITY` (`MEDIUM`): generator `researcher` and verifier `skeptic` share the `gemini` model family with no deterministic check between them.
+
 ## Limitations
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. Use Docker `--network=none` or PatchGraph for real isolation.
-- `ClaudeCodeAdapter`, `HookTraceAdapter`, Temporal/Restate, W3C `TRACEPARENT` stitching, and the Who&When / Who&When Pro / TriageBench loaders have only been tested against schema-matched fixtures so far, not full downloaded corpora or captured `~/.claude/projects/` sessions.
-- `examples/LIVE_V02_RESULTS.json` was recorded just before the `CoalitionCache`, MGS QR, and graph-theory refactor. The newer paths are covered by `uv run pytest` and the live prefix-order run above.
+- `ClaudeCodeAdapter`, `HookTraceAdapter`, Temporal/Restate, and W3C `TRACEPARENT` stitching are tested against schema-matched fixtures so far; no real `~/.claude/projects/*.jsonl` session was available on the dev machine.
+- `Who_and_When` results above are static observational ingestion and heuristic/structural baselines, not counterfactual Shapley replay (which requires a runnable graph).
 - Core `graphshap` uses lazy imports in `__init__.py`, so importing `security`, `governance`, `audit`, `hooks`, `trace`, `idg`, or `otel_import` never loads `langgraph` (checked in a clean subprocess test).
 
 ## License

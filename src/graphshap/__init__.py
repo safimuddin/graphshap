@@ -12,6 +12,7 @@ if TYPE_CHECKING:
         GraphGovernanceSpec,
         audit_graph_governance,
         check_test_tampering,
+        findings_to_sarif,
         infer_model_family,
         scrub_verifier_context,
     )
@@ -143,6 +144,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "GraphGovernanceSpec": ("graphshap.audit", "GraphGovernanceSpec"),
     "audit_graph_governance": ("graphshap.audit", "audit_graph_governance"),
     "check_test_tampering": ("graphshap.audit", "check_test_tampering"),
+    "findings_to_sarif": ("graphshap.audit", "findings_to_sarif"),
     "infer_model_family": ("graphshap.audit", "infer_model_family"),
     "scrub_verifier_context": ("graphshap.audit", "scrub_verifier_context"),
     # benchmark

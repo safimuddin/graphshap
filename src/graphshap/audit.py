@@ -314,3 +314,75 @@ def audit_graph_governance(
             )
 
     return findings
+
+
+def findings_to_sarif(
+    security_findings: list[Any],
+    governance_findings: list[GovernanceFinding],
+    tampering_violations: list[str] | None = None,
+    *,
+    tool_version: str = "0.4.0",
+    artifact_uri: str = "graph.json",
+) -> dict[str, Any]:
+    """Convert GraphSHAP IFC security, governance, and AST tampering findings to SARIF 2.1.0."""
+
+    def _level(sev: str) -> str:
+        s = sev.upper()
+        if s in {"CRITICAL", "HIGH"}:
+            return "error"
+        if s == "MEDIUM":
+            return "warning"
+        return "note"
+
+    rules_map: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+
+    def _add(rule_id: str, severity: str, message: str, node_id: str = "") -> None:
+        if rule_id not in rules_map:
+            rules_map[rule_id] = {
+                "id": rule_id,
+                "name": rule_id,
+                "shortDescription": {"text": message[:120]},
+                "defaultConfiguration": {"level": _level(severity)},
+            }
+        loc: dict[str, Any] = {
+            "physicalLocation": {
+                "artifactLocation": {"uri": artifact_uri},
+                "region": {"startLine": 1},
+            }
+        }
+        if node_id:
+            loc["logicalLocations"] = [{"fullyQualifiedName": node_id, "kind": "node"}]
+        results.append(
+            {
+                "ruleId": rule_id,
+                "level": _level(severity),
+                "message": {"text": message},
+                "locations": [loc],
+            }
+        )
+
+    for f in security_findings:
+        _add(str(getattr(f, "code", "SECURITY_FINDING")), str(getattr(f, "severity", "HIGH")), str(getattr(f, "message", "")), str(getattr(f, "node_id", "")))
+    for g in governance_findings:
+        _add(g.code, g.severity, g.message, g.node_id)
+    for tv in tampering_violations or []:
+        _add("TEST_TAMPERING", "CRITICAL", str(tv), "test_harness")
+
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "GraphSHAP",
+                        "version": tool_version,
+                        "informationUri": "https://github.com/safimuddin/graphshap",
+                        "rules": [rules_map[k] for k in sorted(rules_map)],
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
