@@ -1,17 +1,17 @@
 # GraphSHAP
 
-GraphSHAP profiles multi-agent workflows and tells you which nodes, state keys, or untrusted inputs actually caused a failure or wasted tokens. It works with LangGraph, Claude Code logs and hooks, OpenTelemetry traces, and Temporal or Restate event logs.
+GraphSHAP is a causal profiler for multi-agent graphs. When a workflow gets slow, expensive, or gives a bad answer, tracing tells you what ran. GraphSHAP tells you which nodes and state keys actually caused the result, which ones are dead weight you can drop, and whether a fix holds up on replay.
 
 ![GraphSHAP terminal demo](assets/demo.gif)
 
-Tracing tools like LangSmith and Langfuse show you what happened in a run. GraphSHAP reruns masked or attenuated versions of a graph to measure causal impact per node, checks whether untrusted data can reach sensitive tools without an approval gate, and catches agents that game an internal judge while breaking real tests.
+It runs counterfactual coalitions over your graph (using `ToolVCRTape` so external APIs are replayed locally instead of hit twice), attributes exact or sampled Shapley blame to every node, finds bloated state keys that are safe to slice, and verifies the pruned graph before you ship it. It also includes optional checks for untrusted-data taint, approval-gate bypasses, and Goodhart/reward-hacking drift.
 
 The core package depends only on Pydantic v2 and the Python 3.12 standard library. There is no numpy, scipy, networkx, or z3 anywhere in it, and LangGraph is optional.
 
 ## Install
 
 ```bash
-# Core: IFC security, governance audits, Claude Code and OTel adapters
+# Core: causal profiler, math/graph engine, OTel/Claude Code adapters, audits
 pip install graphshap
 
 # Add LangGraph profiling and runtime instrumentation
@@ -64,27 +64,27 @@ Static taint tends to over-block when a model reads a sketchy comment and ignore
 ## CLI examples
 
 ```bash
-# Audit an ExecutionTrace or graph JSON for taint, gate bypasses, and governance issues
-uv run graphshap audit graph.json --policy coding-agent --fail-on critical
-
-# Export SARIF 2.1.0 for GitHub Code Scanning
-uv run graphshap audit graph.json --format sarif --out audit.sarif
-
-# Check dual-metric Goodhart divergence
-uv run graphshap goodhart dual_outcomes.json
-
-# Convert a Claude Code session transcript into an ExecutionTrace
-uv run graphshap import-claude session.jsonl --workflow .claude/workflows/run.js --out trace.json
-
-# Run as a Claude Code PreToolUse hook (stdin or --http)
-uv run graphshap hook-handler --enforce --trace-out .graphshap/live_trace.jsonl
-
-# Run the built-in simulated demo and open the local UI
+# Run the built-in simulated demo (compares bloated vs. pruned graph) and open the UI
 uv run graphshap demo --with-pruned
 uv run graphshap ui
 
 # Emit a sticky GitHub PR comment diffing against a main-branch SQLite DB
 uv run graphshap check latest --baseline main_runs.db --pr-comment
+
+# Convert a Claude Code session transcript into an ExecutionTrace
+uv run graphshap import-claude session.jsonl --workflow .claude/workflows/run.js --out trace.json
+
+# Check dual-metric Goodhart divergence (internal proxy vs. external anchor)
+uv run graphshap goodhart dual_outcomes.json
+
+# Audit an ExecutionTrace or graph JSON for governance, taint, and gate-bypass issues
+uv run graphshap audit graph.json --policy coding-agent --fail-on critical
+
+# Export SARIF 2.1.0 for GitHub Code Scanning
+uv run graphshap audit graph.json --format sarif --out audit.sarif
+
+# Run as a Claude Code PreToolUse hook (stdin or --http)
+uv run graphshap hook-handler --enforce --trace-out .graphshap/live_trace.jsonl
 ```
 
 ## Benchmarks
