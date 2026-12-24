@@ -71,7 +71,7 @@
   <text x="592" y="112" font-size="13.5" font-weight="700" fill="#18181B">50 open source LangGraph repos (static AST study)</text>
   <text x="592" y="130" font-size="10.5" fill="#52525B">Mean 6.48 nodes per repo · 18 repos with 7+ nodes · 21 cyclic</text>
   
-    <text x="748" y="161" text-anchor="end" font-size="11" fill="#18181B">7+ node BCC max <= 5</text>
+    <text x="748" y="161" text-anchor="end" font-size="11" fill="#18181B">7+ node BCC max &lt;= 5</text>
     <rect x="760" y="150" width="240" height="14" rx="4" fill="#F4F4F5"/>
     <rect x="760" y="150" width="0" height="14" rx="4" fill="#15803D">
       <animate attributeName="width" from="0" to="199.9" dur="0.7s" begin="0.20s" fill="freeze"/>
@@ -85,7 +85,7 @@
     </rect>
     <text x="1008" y="197" font-size="10.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#B45309">66.7%</text>
     <text x="1054" y="197" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#71717A">(14/21)</text>
-    <text x="748" y="233" text-anchor="end" font-size="11" fill="#18181B">Has cycle (SCC > 1)</text>
+    <text x="748" y="233" text-anchor="end" font-size="11" fill="#18181B">Has cycle (SCC &gt; 1)</text>
     <rect x="760" y="222" width="240" height="14" rx="4" fill="#F4F4F5"/>
     <rect x="760" y="222" width="0" height="14" rx="4" fill="#1D4ED8">
       <animate attributeName="width" from="0" to="100.8" dur="0.7s" begin="0.40s" fill="freeze"/>
