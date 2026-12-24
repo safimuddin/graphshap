@@ -786,7 +786,7 @@ def _finalize_attributions(
     if query_count < min_pruning_queries:
         coverage_warnings.append(
             f"LOW_QUERY_COVERAGE: profiled on n={query_count} queries (< min_pruning_queries={min_pruning_queries}). "
-            "Valid for per-trace root-cause debugging, NOT safe for permanent pruning."
+            "Valid for per-trace root-cause debugging, NOT safe for permanent node deletion without n>=10 diverse queries + held-out DoVerVerifier."
         )
 
     t_crit = _t_crit_95(df)

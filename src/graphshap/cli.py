@@ -240,8 +240,13 @@ def _render_pr_comment(
         f"### GraphSHAP PR Report — `{report.graph_name}`",
         "",
         f"{badge} `{dover_status}` — {dover_reason}",
+        f"- **Query Coverage:** `n={report.query_count}` (min `{report.min_pruning_queries}`, `pruning_safe={report.pruning_safe}`)",
         "",
     ]
+    if report.coverage_warnings:
+        for w in report.coverage_warnings:
+            lines.append(f"> **Coverage Warning:** {w}")
+        lines.append("")
 
     if baseline is not None:
         cost_base = _cost_per_1k_runs(baseline)

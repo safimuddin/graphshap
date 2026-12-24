@@ -38,6 +38,12 @@ uv sync --dev
 uv run pytest -q
 ```
 
+## Per trace debugging (`n=1`) vs. dataset level pruning (`n >= 10`)
+
+Shapley attribution is always relative to the query set and scorer you pass in. A single query (`n=1`) explains *that* trace; permanently deleting a node requires a diverse dataset (`n >= 10`) plus held out verification.
+
+On `FinchainAgent`, running a single fundamentals query made `analyst_b` (balance sheet risk) look flat (`phi=-0.0046`, `loo=0.0000`). On a balanced 10 query held out set, dropping `analyst_b` caused a **`-0.1500`** score regression—while `v0.4.4`'s `min_pruning_queries=10` guardrail blocked premature deletion (`+0.0000`). Across 10 diverse queries, `analyst_b` scored `+0.1395` (`essential`), leaving only the noisy `analyst_c` branch at `loo=0.0000`.
+
 ## Quickstart
 
 Drop `GraphProfiler` onto any compiled LangGraph `app`:
@@ -245,7 +251,7 @@ Simple heuristics swing wildly between frameworks (`first_speaker` drops from 49
 
 ## Limitations
 
-* **Query coverage and pruning safety:** Shapley attribution is always relative to the query set and scorer you pass in. A single query (`n=1`) is valid for root cause debugging of *that* trace, not for permanently deleting a node. `GraphProfiler` defaults to `min_pruning_queries=10`, emits `LOW_QUERY_COVERAGE` and `UNEXERCISED_BRANCH` warnings, refuses to label unexercised branches `prunable`, and marks low sample candidates `prunable_on_sample`. The 5 MIT/Apache/BSD repo runs (`FIVE_REAL_REPOS_MLX.json`) and messy discovery runs (`REAL_DISCOVERY_MLX.json`) used `n=1–2` queries with stubbed external tools and keyword scoring, so treat their node labels as exploratory leads.
+* **Query coverage and pruning safety:** Shapley attribution is always relative to the query set and scorer you pass in. A single query (`n=1`) is valid for root cause debugging of *that* trace, not for permanently deleting a node. `GraphProfiler` defaults to `min_pruning_queries=10`, emits `LOW_QUERY_COVERAGE` and `UNEXERCISED_BRANCH` warnings, refuses to label unexercised branches `prunable`, and marks low sample candidates `prunable_on_sample`. The 5 MIT/Apache/BSD repo runs (`FIVE_REAL_REPOS_MLX.json`), messy discovery runs (`REAL_DISCOVERY_MLX.json`), and large synthetic scaling runs (`LARGE_GRAPH_RESULTS.json`, `LARGE_16_20_RESULTS.json`, `TEN_LARGE_GRAPHS_RESULTS.json`) used `n=1–2` queries, so treat them as per trace attribution or solver scaling runs rather than standalone production pruning verdicts.
 * `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire; it is not an OS sandbox. For hard network isolation, use `graphshap sandbox --build -- audit graph.json` (`--network=none --read-only --tmpfs /tmp`).
 * Counterfactual Shapley replay is tested on runnable 4 to 22 node LangGraph topologies (including `FinchainAgent` and 5 MIT/Apache/BSD GitHub repos). `Who_and_When` is static log ingestion only because those HuggingFace files have no runnable graph, and all 184 logs are failures (so false accusation rate cannot be measured on it, and shared question groups appear across subsets).
 * Paid Anthropic and OpenAI prompt cache billing headers (`cache_read_input_tokens`, `cached_tokens`) require paid API credits; local MLX KV cache benchmarks are already recorded above.
