@@ -1,0 +1,149 @@
+{
+  "repo": "Pranjulchaurasiya/PIMpulse-AI",
+  "license": "MIT",
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "query_count": 10,
+  "min_pruning_queries": 10,
+  "pruning_safe": true,
+  "coverage_warnings": [],
+  "node_count": 11,
+  "exact_coalitions_space": 2048,
+  "method_used": "adaptive_kernelshap",
+  "solver_status": "mgs_qr",
+  "baseline_score": 0.935,
+  "empty_score": 0.3,
+  "total_graph_runs": 550,
+  "coalition_cache_hits": 52,
+  "node_cache_hits": 2137,
+  "estimated_tokens_saved": 301605,
+  "eff_gap": 0.0,
+  "wall_s": 443.65,
+  "attributions": [
+    {
+      "node": "auditor",
+      "phi": -0.1672,
+      "loo": -0.015,
+      "class": "prunable",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 94.8
+    },
+    {
+      "node": "taxonomy_refine",
+      "phi": -0.0746,
+      "loo": -0.015,
+      "class": "prunable",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 258.8
+    },
+    {
+      "node": "hyde",
+      "phi": -0.0708,
+      "loo": -0.065,
+      "class": "harmful",
+      "role": "bottleneck",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 69.9
+    },
+    {
+      "node": "check_grounding",
+      "phi": -0.0447,
+      "loo": 0.0,
+      "class": "prunable",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 216.5
+    },
+    {
+      "node": "taxonomy_pre",
+      "phi": -0.0362,
+      "loo": -0.015,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 55.0
+    },
+    {
+      "node": "retrieve_and_fuse",
+      "phi": -0.0245,
+      "loo": 0.025,
+      "class": "prunable",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 224.9
+    },
+    {
+      "node": "extract_attributes",
+      "phi": 0.0149,
+      "loo": 0.0,
+      "class": "prunable",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 93.5
+    },
+    {
+      "node": "grade_documents",
+      "phi": 0.1274,
+      "loo": 0.185,
+      "class": "essential",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 163.5
+    },
+    {
+      "node": "vision_describe",
+      "phi": 0.1479,
+      "loo": 0.195,
+      "class": "essential",
+      "role": "leaf",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 166.2
+    },
+    {
+      "node": "confidence_and_report",
+      "phi": 0.3483,
+      "loo": 0.635,
+      "class": "essential",
+      "role": "leaf",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 285.3
+    },
+    {
+      "node": "reconcile_vision",
+      "phi": 0.4144,
+      "loo": 0.695,
+      "class": "essential",
+      "role": "branch",
+      "exec_count": 10,
+      "exec_rate": 1.0,
+      "tokens": 235.6
+    }
+  ],
+  "context_slices": [
+    {
+      "target": "grade_documents",
+      "key": "retrieved_docs",
+      "bytes_saved": 336,
+      "delta_when_removed": 0.025,
+      "verdict": "context_poisoning"
+    },
+    {
+      "target": "grade_documents",
+      "key": "extracted_attrs",
+      "bytes_saved": 67,
+      "delta_when_removed": 0.015,
+      "verdict": "dead_weight"
+    }
+  ]
+}

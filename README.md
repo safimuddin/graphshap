@@ -104,6 +104,7 @@ uv run graphshap sandbox --build -- audit graph.json               # run inside 
 | Live MLX v0.4.0 suite | 5 topologies, Qwen3-14B & Qwen4-35B-A3B | `vcr_merkle_ok=True`, `eff_gap=+0.00000`, Harmful F1 = 1.000 on every topology and both models |
 | Large live graphs (11 to 22 nodes) | `Qwen3-14B-4bit`, `use_memo=True` | `eff_gap=+0.000000` on all 14 runs; `mega_enterprise_22`: 159 / 4,194,304 runs (26,379x reduction) in 2.60s |
 | Real repo: `FinchainAgent` | 6 node cyclic graph, 10 queries, live `Qwen3-14B-4bit` | 230 runs (3,059 memo hits, 328,647 tok saved, `eff_gap=+0.000000`); `analyst_a` (`+0.1703`) & `analyst_b` (`+0.1395`) essential, `analyst_c` `0.0000` |
+| Real repo: `PIMpulse-AI` | 11 node MIT graph, 10 SKUs, `pruning_safe=True` | 550 runs (2,137 memo hits, 301,605 tok saved, `eff_gap=+0.000000`); `hyde` flagged `harmful` (`loo=-0.0650`), `reconcile_vision` (`+0.4144`) essential |
 | Held out false pruning curve | `FinchainAgent`, `n=1,3,5,10` vs 10 unseen queries | Naive `n=1` rule falsely pruned `B` (`-0.1500` drop); `v0.4.4` guardrail blocked it (`+0.0000`); `B` recovered as `essential` at `n>=3` |
 | 5 MIT/Apache/BSD GitHub repos | Live `Qwen3-14B-4bit`, local stubs (`n=1` exploratory) | 5/5 `eff_gap=+0.000000` in 28.2s total, saving 20,788 tokens |
 | 50 repo GitHub study | Static AST + graph theory (5 to 11 nodes) | 83.3% (15/18) of 7+ node graphs decompose into BCC blocks <= 5; 21/50 cyclic (14/21 no bound in file) |
