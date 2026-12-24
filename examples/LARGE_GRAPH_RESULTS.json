@@ -1,0 +1,408 @@
+{
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "graphs": {
+    "enterprise_11node": {
+      "graph_name": "enterprise_11node_live_mlx",
+      "run_id": "30954e48cbc742fa",
+      "node_count": 11,
+      "exact_coalitions_space": 2048,
+      "method_used": "exact_short_circuit",
+      "solver_status": "exact",
+      "baseline_score": 0.25,
+      "empty_score": 0.0,
+      "total_graph_runs": 39,
+      "attribution_graph_runs": 25,
+      "coalition_cache_hits": 10,
+      "node_cache_hits": 0,
+      "estimated_tokens_saved": 0,
+      "eff_gap": 0.5,
+      "block_count": 1,
+      "articulation_points": [],
+      "block_escalated": false,
+      "avg_hamming_step": 1.0,
+      "avg_shared_prefix_nodes": 2.2667,
+      "escalation_triggered": true,
+      "escalation_reasons": [
+        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[all_peers] |D_S|=0.7500",
+        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:security_auditor] |D_S|=0.5000",
+        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:perf_profiler] |D_S|=0.2500",
+        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:rumor_aggregator] |D_S|=0.2500"
+      ],
+      "wall_ms": 221750.4,
+      "attributions": [
+        {
+          "node": "style_nitpicker",
+          "phi": -0.25,
+          "loo": -0.25,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 140.0
+        },
+        {
+          "node": "rumor_aggregator",
+          "phi": -0.1458,
+          "loo": -0.5,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 77.0
+        },
+        {
+          "node": "perf_profiler",
+          "phi": -0.0208,
+          "loo": -0.25,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 142.0
+        },
+        {
+          "node": "fast_responder",
+          "phi": 0.0,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 0.0
+        },
+        {
+          "node": "compliance_checker",
+          "phi": 0.0,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 464.0
+        },
+        {
+          "node": "adversarial_critic",
+          "phi": 0.0,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 913.0
+        },
+        {
+          "node": "security_auditor",
+          "phi": 0.1875,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 141.0
+        },
+        {
+          "node": "risk_scorer",
+          "phi": 0.2292,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 740.0
+        },
+        {
+          "node": "intake_classifier",
+          "phi": 0.25,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 40.0
+        },
+        {
+          "node": "draft_report",
+          "phi": 0.25,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 376.5
+        },
+        {
+          "node": "executive_formatter",
+          "phi": 0.25,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 1072.0
+        }
+      ],
+      "context_slices": [
+        {
+          "target": "draft_report",
+          "key": "compliance_status",
+          "bytes_saved": 28,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
+          "target": "compliance_checker",
+          "key": "security_findings",
+          "bytes_saved": 513,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
+          "target": "risk_scorer",
+          "key": "unverified_rumors",
+          "bytes_saved": 127,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
+          "target": "executive_formatter",
+          "key": "critic_feedback",
+          "bytes_saved": 45,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "adversarial_critic",
+          "key": "draft",
+          "bytes_saved": 591,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "adversarial_critic",
+          "key": "revision_count",
+          "bytes_saved": 1,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "draft_report",
+          "key": "critic_feedback",
+          "bytes_saved": 45,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "compliance_checker",
+          "key": "style_notes",
+          "bytes_saved": 477,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "executive_formatter",
+          "key": "draft",
+          "bytes_saved": 591,
+          "verdict": "essential",
+          "guarded": false
+        },
+        {
+          "target": "draft_report",
+          "key": "revision_count",
+          "bytes_saved": 1,
+          "verdict": "essential",
+          "guarded": false
+        },
+        {
+          "target": "draft_report",
+          "key": "risk_summary",
+          "bytes_saved": 1134,
+          "verdict": "essential",
+          "guarded": false
+        },
+        {
+          "target": "risk_scorer",
+          "key": "perf_findings",
+          "bytes_saved": 496,
+          "verdict": "essential",
+          "guarded": false
+        },
+        {
+          "target": "risk_scorer",
+          "key": "security_findings",
+          "bytes_saved": 513,
+          "verdict": "essential",
+          "guarded": false
+        }
+      ],
+      "pricing": {
+        "anthropic_cache_1.25x_0.10x": {
+          "cached_usd": 0.029292,
+          "warm_miss_sweep_usd": 0.029292,
+          "uncached_usd": 0.029292
+        },
+        "openai_gpt5_1.0x_0.10x": {
+          "cached_usd": 0.021153,
+          "warm_miss_sweep_usd": 0.021153,
+          "uncached_usd": 0.021153
+        },
+        "openai_gpt4o_1.0x_0.50x": {
+          "cached_usd": 0.021153,
+          "warm_miss_sweep_usd": 0.021153,
+          "uncached_usd": 0.021153
+        }
+      }
+    },
+    "chained_12node_multiblock": {
+      "graph_name": "chained_12node_multiblock_live_mlx",
+      "run_id": "d22a657089e44b26",
+      "node_count": 12,
+      "exact_coalitions_space": 4096,
+      "method_used": "adaptive_kernelshap",
+      "solver_status": "mgs_qr",
+      "baseline_score": 0.0,
+      "empty_score": 0.0,
+      "total_graph_runs": 136,
+      "attribution_graph_runs": 130,
+      "coalition_cache_hits": 45,
+      "node_cache_hits": 0,
+      "estimated_tokens_saved": 0,
+      "eff_gap": 0.0,
+      "block_count": 3,
+      "articulation_points": [
+        "gate_1",
+        "gate_2"
+      ],
+      "block_escalated": true,
+      "avg_hamming_step": 3.0769,
+      "avg_shared_prefix_nodes": 5.3231,
+      "escalation_triggered": true,
+      "escalation_reasons": [
+        "BlockGuard: cross-block |R_eff|=0.0833 > 0.0200 -> global KernelSHAP"
+      ],
+      "wall_ms": 104391.6,
+      "attributions": [
+        {
+          "node": "noise_blog",
+          "phi": -0.2391,
+          "loo": -0.5,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 63.0
+        },
+        {
+          "node": "sec_auth",
+          "phi": -0.0099,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 39.0
+        },
+        {
+          "node": "fluff_style",
+          "phi": -0.0097,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 188.0
+        },
+        {
+          "node": "compliance",
+          "phi": -0.0093,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 430.0
+        },
+        {
+          "node": "audit_note",
+          "phi": -0.0086,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 429.0
+        },
+        {
+          "node": "perf_cache",
+          "phi": 0.009,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 45.0
+        },
+        {
+          "node": "gate_2",
+          "phi": 0.0174,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 417.0
+        },
+        {
+          "node": "planner",
+          "phi": 0.0238,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 46.0
+        },
+        {
+          "node": "gate_1",
+          "phi": 0.0449,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 168.0
+        },
+        {
+          "node": "sec_sql",
+          "phi": 0.0496,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 39.0
+        },
+        {
+          "node": "perf_pool",
+          "phi": 0.0552,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 54.0
+        },
+        {
+          "node": "formatter",
+          "phi": 0.0767,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 608.0
+        }
+      ],
+      "context_slices": [
+        {
+          "target": "formatter",
+          "key": "final_items",
+          "bytes_saved": 37,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "formatter",
+          "key": "gate2_summary",
+          "bytes_saved": 624,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "gate_2",
+          "key": "gate1_summary",
+          "bytes_saved": 267,
+          "verdict": "dead_weight",
+          "guarded": false
+        },
+        {
+          "target": "gate_2",
+          "key": "perf_items",
+          "bytes_saved": 185,
+          "verdict": "dead_weight",
+          "guarded": false
+        }
+      ],
+      "pricing": {
+        "anthropic_cache_1.25x_0.10x": {
+          "cached_usd": 0.014412,
+          "warm_miss_sweep_usd": 0.014412,
+          "uncached_usd": 0.014412
+        },
+        "openai_gpt5_1.0x_0.10x": {
+          "cached_usd": 0.010545,
+          "warm_miss_sweep_usd": 0.010545,
+          "uncached_usd": 0.010545
+        },
+        "openai_gpt4o_1.0x_0.50x": {
+          "cached_usd": 0.010545,
+          "warm_miss_sweep_usd": 0.010545,
+          "uncached_usd": 0.010545
+        }
+      }
+    }
+  }
+}

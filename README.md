@@ -128,6 +128,19 @@ Recorded in `examples/LIVE_V02_RESULTS.json` on the current `CoalitionCache` + M
 
 `DoVerVerifier` (`temp=0.4`, `3x3` rollouts) returned `verified_pass (improved_above_mde)`, `delta=+1.000`, `mde=0.050` on both models.
 
+### Large live graphs (11 and 12 nodes on Qwen3-14B-4bit)
+
+Recorded in `examples/LARGE_GRAPH_RESULTS.json` via `examples/run_large_graph_bench.py`:
+
+| Graph | Nodes (exact space) | Method (solver) | Runs | Cache hits | BCC blocks / APs | Wall time | Eff. gap | Top harmful culprit(s) |
+| :--- | ---: | :--- | ---: | ---: | :--- | ---: | ---: | :--- |
+| `enterprise_11node` | 11 (`2,048`) | `exact_short_circuit` (`exact`) | 39 | 10 | 1 / none | 221.8s | `+0.500000` | `style_nitpicker` (`-0.2500`), `rumor_aggregator` (`-0.1458`) |
+| `chained_12node_multiblock` | 12 (`4,096`) | `adaptive_kernelshap` (`mgs_qr`) | 136 | 45 | 3 / `gate_1`, `gate_2` | 104.4s | `+0.000000` | `noise_blog` (`-0.2391`) |
+
+On the 12-node chained graph, Tarjan decomposition detected all 3 blocks and both articulation points (`gate_1`, `gate_2`), automatically escalated (`block_esc=True`) when `noise_blog` interacted with the global forbidden-term scorer across block boundaries, reused 45 cached coalitions, finished **30x fewer runs than exact** (`136` vs `4,096`), hit `eff_gap=+0.000000`, and correctly labeled `planner`, `gate_1`, `gate_2`, and `formatter` as structural bottlenecks.
+
+On the 11-node enterprise graph, GraphSHAP ran **52x fewer runs than exact** (`39` vs `2,048`) and caught both `style_nitpicker` and `rumor_aggregator` as harmful while labeling `intake_classifier` and `executive_formatter` as bottlenecks. The `+0.500000` efficiency gap came from an edge case in `exact_short_circuit` on the conditional `fast_responder` branch that we still need to investigate.
+
 ### Third party trace loading: `Kevin355/Who_and_When`
 
 Downloaded all 184 public JSON logs from HuggingFace (`126` Algorithm Generated, `58` Hand Crafted). `import_who_and_when()` loaded every file with `skipped_files=0` (Hand Crafted has real label casing drift, such as `WebSurfer` 31 vs `Websurfer` 2). Because these are static logs with no runnable `GraphAdapter`, the table below scores simple structural and heuristic baselines instead of counterfactual Shapley replay:
@@ -153,7 +166,7 @@ No `~/.claude/projects/*.jsonl` session exists on this machine, so we audited a 
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. Use Docker `--network=none` or PatchGraph for real isolation.
 - `ClaudeCodeAdapter`, `HookTraceAdapter`, Temporal/Restate, and W3C `TRACEPARENT` stitching are tested against fixtures so far because no real `~/.claude/projects/*.jsonl` session was on the dev machine.
-- The `Who_and_When` numbers above are static log ingestion and baseline scores, not counterfactual Shapley replay (which requires a runnable graph).
+- Full counterfactual Shapley replay was tested on our runnable 4 to 12 node LangGraph topologies above. Only the external `Who_and_When` dataset is static log ingestion and baseline scoring, because those HuggingFace files are saved chat logs with no runnable graph attached.
 - Core `graphshap` uses lazy imports in `__init__.py`, so importing `security`, `governance`, `audit`, `hooks`, `trace`, `idg`, or `otel_import` never loads `langgraph` (verified in a clean subprocess test).
 
 ## License
