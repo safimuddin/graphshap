@@ -98,14 +98,29 @@ uv run graphshap sandbox --build -- audit graph.json               # run inside 
 | Live MLX v0.4.0 suite | 5 topologies, Qwen3-14B & Qwen4-35B-A3B | `vcr_merkle_ok=True`, `eff_gap=+0.00000`, Harmful F1 = 1.000 on every topology and both models |
 | Large live graphs (11 to 22 nodes) | `Qwen3-14B-4bit`, `use_memo=True` | `eff_gap=+0.000000` on all 14 runs; `mega_enterprise_22`: 159 / 4,194,304 runs (26,379x reduction) in 2.60s |
 | Real repo: `FinchainAgent` | 6 node cyclic graph, 10 queries, live `Qwen3-14B-4bit` | 230 runs (3,059 memo hits, 328,647 tok saved, `eff_gap=+0.000000`); `analyst_a` (`+0.1703`) & `analyst_b` (`+0.1395`) essential, `analyst_c` `0.0000` |
-| 5 MIT/Apache/BSD GitHub repos | Live `Qwen3-14B-4bit`, local data stubs | 5/5 `eff_gap=+0.000000` in 28.2s total, saving 20,788 tokens |
+| Held out false pruning curve | `FinchainAgent`, `n=1,3,5,10` vs 10 unseen queries | Naive `n=1` rule falsely pruned `B` (`-0.1500` drop); `v0.4.4` guardrail blocked it (`+0.0000`); `B` recovered as `essential` at `n>=3` |
+| 5 MIT/Apache/BSD GitHub repos | Live `Qwen3-14B-4bit`, local stubs (`n=1` exploratory) | 5/5 `eff_gap=+0.000000` in 28.2s total, saving 20,788 tokens |
 | 50 repo GitHub study | Static AST + graph theory (5 to 11 nodes) | 83.3% (15/18) of 7+ node graphs decompose into BCC blocks <= 5; 21/50 cyclic (14/21 no bound in file) |
 
 ![FinchainAgent real GitHub repo graph and GraphSHAP finding](assets/finchain_real_repo.svg)
 
 ![Real repo discovery on Pranjulchaurasiya/PIMpulse-AI](assets/pimpulse_discovery.svg)
 
-On messy unrigged inputs (`examples/REAL_DISCOVERY_MLX.json`, live `Qwen3-14B-4bit`, `eff_gap=+0.000000`), GraphSHAP flagged 3 prunable nodes burning 603 tokens/run and `dead_weight` state keys in `PIMpulse-AI` (saving 37,491 tokens), and saved 38,657 tokens in `Multi-Agent-Legal-RAG`.
+On messy unrigged exploratory inputs (`examples/REAL_DISCOVERY_MLX.json`, `n=1–2`, live `Qwen3-14B-4bit`, `eff_gap=+0.000000`), GraphSHAP surfaced 3 sample level pruning candidates burning 603 tokens/run and `dead_weight` state keys in `PIMpulse-AI` (saving 37,491 tokens), and saved 38,657 tokens in `Multi-Agent-Legal-RAG`. Treat `n=1–2` runs as debugging leads until re-run on `n >= 10` queries.
+
+<details>
+<summary><strong>Held out false pruning curve</strong> (<code>examples/FALSE_PRUNING_CURVE_RESULTS.json</code>)</summary>
+
+Swept `n=1, 3, 5, 10` fundamentals first training queries on `FinchainAgent` (`Qwen3-14B-4bit`) against a balanced 10 query held out set (`full = 0.8000`, removing `analyst_b` drops to `0.6500` / `-0.1500`, removing `analyst_c` stays `0.8000` / `+0.0000`):
+
+| `n` | `pruning_safe` | `analyst_b` (`phi` / `loo` / class) | Naive held out delta | `v0.4.4` guardrail delta | `eff_gap` | Wall |
+| ---: | :--- | :--- | ---: | ---: | ---: | ---: |
+| 1 | `False` | `-0.0046` / `+0.0000` / `structural_bottleneck` | **`-0.1500`** | **`+0.0000`** | `+0.000000` | 35.6s |
+| 3 | `False` | `+0.1162` / `+0.1667` / `essential` | `+0.0000` | `+0.0000` | `+0.000000` | 116.0s |
+| 5 | `False` | `+0.0721` / `+0.1000` / `essential` | `+0.0000` | `+0.0000` | `+0.000000` | 199.5s |
+| 10 | `True` | `+0.1252` / `+0.1833` / `essential` | `+0.0000` | `+0.0000` | `+0.000000` | 426.7s |
+
+</details>
 
 <details>
 <summary><strong>Detailed benchmark tables</strong> (Tier 2, MLX KV cache, 5 topologies, 11 to 22 nodes)</summary>
@@ -230,6 +245,7 @@ Simple heuristics swing wildly between frameworks (`first_speaker` drops from 49
 
 ## Limitations
 
+* **Query coverage and pruning safety:** Shapley attribution is always relative to the query set and scorer you pass in. A single query (`n=1`) is valid for root cause debugging of *that* trace, not for permanently deleting a node. `GraphProfiler` defaults to `min_pruning_queries=10`, emits `LOW_QUERY_COVERAGE` and `UNEXERCISED_BRANCH` warnings, refuses to label unexercised branches `prunable`, and marks low sample candidates `prunable_on_sample`. The 5 MIT/Apache/BSD repo runs (`FIVE_REAL_REPOS_MLX.json`) and messy discovery runs (`REAL_DISCOVERY_MLX.json`) used `n=1–2` queries with stubbed external tools and keyword scoring, so treat their node labels as exploratory leads.
 * `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire; it is not an OS sandbox. For hard network isolation, use `graphshap sandbox --build -- audit graph.json` (`--network=none --read-only --tmpfs /tmp`).
 * Counterfactual Shapley replay is tested on runnable 4 to 22 node LangGraph topologies (including `FinchainAgent` and 5 MIT/Apache/BSD GitHub repos). `Who_and_When` is static log ingestion only because those HuggingFace files have no runnable graph, and all 184 logs are failures (so false accusation rate cannot be measured on it, and shared question groups appear across subsets).
 * Paid Anthropic and OpenAI prompt cache billing headers (`cache_read_input_tokens`, `cached_tokens`) require paid API credits; local MLX KV cache benchmarks are already recorded above.

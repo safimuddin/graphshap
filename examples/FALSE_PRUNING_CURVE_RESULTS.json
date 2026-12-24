@@ -1,0 +1,125 @@
+{
+  "repo": "ZhangJinHaHaHa/FinchainAgent",
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "heldout_n": 10,
+  "heldout_full": 0.8,
+  "heldout_without_b": 0.65,
+  "heldout_without_c": 0.8,
+  "heldout_without_bc": 0.65,
+  "curve": [
+    {
+      "n": 1,
+      "pruning_safe": false,
+      "coverage_warnings": [
+        "LOW_QUERY_COVERAGE: profiled on n=1 queries (< min_pruning_queries=10). Valid for per-trace root-cause debugging, NOT safe for permanent pruning."
+      ],
+      "eff_gap": 0.0,
+      "runs": 23,
+      "wall_s": 35.6,
+      "analyst_a": {
+        "phi": 0.6037,
+        "loo": 1.0,
+        "class": "essential"
+      },
+      "analyst_b": {
+        "phi": -0.0046,
+        "loo": 0.0,
+        "class": "structural_bottleneck"
+      },
+      "analyst_c": {
+        "phi": -0.069,
+        "loo": 0.0,
+        "class": "structural_bottleneck"
+      },
+      "naive_would_prune_b": true,
+      "naive_heldout_delta": -0.15,
+      "guardrail_would_prune_b": false,
+      "guardrail_heldout_delta": 0.0
+    },
+    {
+      "n": 3,
+      "pruning_safe": false,
+      "coverage_warnings": [
+        "LOW_QUERY_COVERAGE: profiled on n=3 queries (< min_pruning_queries=10). Valid for per-trace root-cause debugging, NOT safe for permanent pruning."
+      ],
+      "eff_gap": 0.0,
+      "runs": 69,
+      "wall_s": 116.0,
+      "analyst_a": {
+        "phi": 0.4205,
+        "loo": 0.6667,
+        "class": "essential"
+      },
+      "analyst_b": {
+        "phi": 0.1162,
+        "loo": 0.1667,
+        "class": "essential"
+      },
+      "analyst_c": {
+        "phi": -0.0512,
+        "loo": 0.0,
+        "class": "structural_bottleneck"
+      },
+      "naive_would_prune_b": false,
+      "naive_heldout_delta": 0.0,
+      "guardrail_would_prune_b": false,
+      "guardrail_heldout_delta": 0.0
+    },
+    {
+      "n": 5,
+      "pruning_safe": false,
+      "coverage_warnings": [
+        "LOW_QUERY_COVERAGE: profiled on n=5 queries (< min_pruning_queries=10). Valid for per-trace root-cause debugging, NOT safe for permanent pruning."
+      ],
+      "eff_gap": 0.0,
+      "runs": 115,
+      "wall_s": 199.5,
+      "analyst_a": {
+        "phi": 0.4192,
+        "loo": 0.6667,
+        "class": "essential"
+      },
+      "analyst_b": {
+        "phi": 0.0721,
+        "loo": 0.1,
+        "class": "essential"
+      },
+      "analyst_c": {
+        "phi": -0.0434,
+        "loo": 0.0,
+        "class": "structural_bottleneck"
+      },
+      "naive_would_prune_b": false,
+      "naive_heldout_delta": 0.0,
+      "guardrail_would_prune_b": false,
+      "guardrail_heldout_delta": 0.0
+    },
+    {
+      "n": 10,
+      "pruning_safe": true,
+      "coverage_warnings": [],
+      "eff_gap": 0.0,
+      "runs": 230,
+      "wall_s": 426.7,
+      "analyst_a": {
+        "phi": 0.2244,
+        "loo": 0.3667,
+        "class": "essential"
+      },
+      "analyst_b": {
+        "phi": 0.1252,
+        "loo": 0.1833,
+        "class": "essential"
+      },
+      "analyst_c": {
+        "phi": -0.0098,
+        "loo": 0.0333,
+        "class": "essential"
+      },
+      "naive_would_prune_b": false,
+      "naive_heldout_delta": 0.0,
+      "guardrail_would_prune_b": false,
+      "guardrail_heldout_delta": 0.0
+    }
+  ]
+}
