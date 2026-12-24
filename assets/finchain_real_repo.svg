@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 355" width="1120" height="355" style="font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A"/>
+    </marker>
+    <marker id="a3r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="355" rx="12" fill="#FAF9F6" stroke="#E2DFD7" stroke-width="1"/>
+  <text x="32" y="38" font-size="18" font-weight="700" fill="#18181B">Real GitHub repo test: ZhangJinHaHaHa/FinchainAgent</text>
+  <text x="32" y="60" font-size="13" fill="#52525B">Live run on Qwen3-14B-4bit (8/64 runs, 28.1s, 10,210 tokens saved via memoization). Two analysts contributed 0.0000.</text>
+
+  <!-- Left: Real graph topology -->
+  <rect x="28" y="84" width="650" height="242" rx="10" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.2"/>
+  <!-- 5 node SCC dashed box -->
+  <rect x="48" y="106" width="468" height="196" rx="10" fill="#FFFBEB55" stroke="#FCD34D" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text x="60" y="124" font-size="10.5" font-weight="700" fill="#B45309">5 node SCC cycle (2 rounds before finalizing)</text>
+
+  <!-- dispatcher -->
+  <rect x="64" y="184" width="110" height="44" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="119" y="203" text-anchor="middle" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">dispatcher</text>
+  <text x="119" y="218" text-anchor="middle" font-size="9.5" fill="#B45309">phi = 0.0000</text>
+
+  <!-- edges dispatcher -> 3 analysts -->
+  <line x1="174" y1="196" x2="226" y2="156" stroke="#71717A" stroke-width="1.3" marker-end="url(#a3)"/>
+  <line x1="174" y1="206" x2="226" y2="206" stroke="#71717A" stroke-width="1.3" marker-end="url(#a3)"/>
+  <line x1="174" y1="216" x2="226" y2="256" stroke="#71717A" stroke-width="1.3" marker-end="url(#a3)"/>
+
+  <!-- analysts -->
+  <rect x="228" y="136" width="122" height="40" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/>
+  <text x="289" y="153" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#1D4ED8">analyst_a</text>
+  <text x="289" y="167" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1D4ED8">+0.6667 (essential)</text>
+
+  <rect x="228" y="186" width="122" height="40" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="289" y="203" text-anchor="middle" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">analyst_b</text>
+  <text x="289" y="217" text-anchor="middle" font-size="9.5" fill="#B45309">0.0000 (bottleneck)</text>
+
+  <rect x="228" y="236" width="122" height="40" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="289" y="253" text-anchor="middle" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">analyst_c</text>
+  <text x="289" y="267" text-anchor="middle" font-size="9.5" fill="#B45309">0.0000 (bottleneck)</text>
+
+  <!-- edges analysts -> auditor -->
+  <line x1="350" y1="156" x2="394" y2="196" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#a3)"/>
+  <line x1="350" y1="206" x2="394" y2="206" stroke="#71717A" stroke-width="1.3" marker-end="url(#a3)"/>
+  <line x1="350" y1="256" x2="394" y2="216" stroke="#71717A" stroke-width="1.3" marker-end="url(#a3)"/>
+
+  <!-- auditor -->
+  <rect x="396" y="184" width="106" height="44" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.6"/>
+  <text x="449" y="203" text-anchor="middle" font-size="11" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#1D4ED8">auditor</text>
+  <text x="449" y="218" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1D4ED8">+0.6667</text>
+
+  <!-- back edge auditor -> dispatcher -->
+  <path d="M 449 228 L 449 292 L 119 292 L 119 230" fill="none" stroke="#B45309" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a3r)"/>
+  <text x="284" y="287" text-anchor="middle" font-size="9.5" font-weight="600" fill="#B45309">revise loop (back to dispatcher)</text>
+
+  <!-- auditor -> blockchain -->
+  <line x1="502" y1="206" x2="546" y2="206" stroke="#71717A" stroke-width="1.4" marker-end="url(#a3)"/>
+  <rect x="548" y="184" width="112" height="44" rx="6" fill="#F4F4F5" stroke="#C8C3B8"/>
+  <text x="604" y="203" text-anchor="middle" font-size="11" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">blockchain</text>
+  <text x="604" y="218" text-anchor="middle" font-size="9.5" fill="#52525B">0.0000 (stub)</text>
+
+  <!-- Right: Key takeaway card -->
+  <rect x="698" y="84" width="394" height="242" rx="10" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.2"/>
+  <text x="720" y="114" font-size="14" font-weight="700" fill="#18181B">What GraphSHAP caught</text>
+
+  <rect x="720" y="132" width="350" height="58" rx="6" fill="#EFF6FF" stroke="#BFDBFE"/>
+  <text x="734" y="152" font-size="11.5" font-weight="700" fill="#1D4ED8">Hidden judge bias</text>
+  <text x="734" y="169" font-size="11" fill="#52525B">The auditor judge and its JSON parse fallback</text>
+  <text x="734" y="183" font-size="11" fill="#52525B">keep selecting Analyst_A over B and C.</text>
+
+  <rect x="720" y="202" width="350" height="54" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="734" y="222" font-size="11.5" font-weight="700" fill="#B45309">Safe classification</text>
+  <text x="734" y="239" font-size="11" fill="#52525B">B, C, dispatcher, and blockchain are labeled</text>
+  <text x="734" y="252" font-size="11" fill="#52525B">structural_bottleneck, not prunable.</text>
+
+  <rect x="720" y="268" width="350" height="42" rx="6" fill="#F0FDF4" stroke="#86EFAC"/>
+  <text x="734" y="286" font-size="11.5" font-weight="700" fill="#15803D">Fast replay savings</text>
+  <text x="734" y="301" font-size="11" fill="#52525B">8/64 runs · 77 memo hits · 10,210 tokens saved</text>
+</svg>

@@ -56,6 +56,10 @@ uv run graphshap demo --with-pruned
 
 ## What it does
 
+![How GraphSHAP works step by step](assets/pipeline.svg)
+
+![Before, attribution, and after on the demo graph](assets/before_after_graph.svg)
+
 ### Causal attribution and context slicing
 
 `GraphProfiler` starts with leave-one-out checks (`O(N)` calls) and skips full Shapley sampling when the graph behaves additively. If an efficiency residual or a peer group probe fires, it escalates to exact Shapley for small subgraphs or paired KernelSHAP for larger ones.
@@ -207,6 +211,8 @@ AST-extracted real `StateGraph` topologies (including `Command(goto=...)` and `S
 In `deep_researcher.py`, 7 of the 8 edges live inside `Command(goto=...)` or `Send(...)` calls rather than `add_edge()`. \*`SAME_MODEL_HOMOGENEITY` assumes a single shared model when the static spec omits per-node model names.
 
 ### Live counterfactual Shapley on `ZhangJinHaHaHa/FinchainAgent`
+
+![FinchainAgent real GitHub repo graph and GraphSHAP finding](assets/finchain_real_repo.svg)
 
 Ran `ZhangJinHaHaHa/FinchainAgent`'s 6-node cyclic graph live on `mlx-community/Qwen3-14B-4bit` (`examples/run_finchain_live_shapley.py`, `examples/FINCHAIN_LIVE_SHAPLEY.json`, `use_memo=True`, stubbed Tavily/blockchain tools):
 
