@@ -11,14 +11,14 @@ The core package only needs Pydantic v2 and the Python 3.12 standard library. Th
 ## Install
 
 ```bash
-# Core: causal profiler, math and graph engine, OTel and Claude Code adapters, audits
-pip install graphshap
+# Core package (math and graph engine, OTel and Claude Code adapters, audits)
+pip install "graphshap @ git+https://github.com/safimuddin/graphshap.git"
 
-# Add LangGraph profiling and runtime hooks
-pip install "graphshap[langgraph]"
+# With LangGraph profiling and runtime hooks
+pip install "graphshap[langgraph] @ git+https://github.com/safimuddin/graphshap.git"
 
-# Optional extras: ui (FastAPI + uvicorn), openai, tokens (tiktoken), or all
-pip install "graphshap[all]"
+# With optional extras: ui (FastAPI + uvicorn), openai, tokens (tiktoken), or all
+pip install "graphshap[all] @ git+https://github.com/safimuddin/graphshap.git"
 ```
 
 From a local checkout:
@@ -26,6 +26,32 @@ From a local checkout:
 ```bash
 uv sync --dev
 uv run pytest -q
+```
+
+## Quickstart: run it on your graph
+
+Drop `GraphProfiler` onto any compiled LangGraph `app` to see which nodes help, hurt, or waste tokens:
+
+```python
+from graphshap import GraphProfiler, contains_scorer
+
+report = GraphProfiler(
+    app=your_compiled_graph,
+    scorer=contains_scorer("answer", "required_terms", "forbidden_terms"),
+    mode="adaptive",
+    use_memo=True,
+).run([
+    {"question": "What is the refund window?", "required_terms": ["5 days"], "forbidden_terms": ["no refunds"]}
+])
+
+for attr in sorted(report.attributions, key=lambda a: a.shapley_value):
+    print(f"{attr.node_name:20s} phi={attr.shapley_value:+.4f} class={attr.classification}")
+```
+
+Or run the demo without wiring up a graph:
+
+```bash
+uv run graphshap demo --with-pruned
 ```
 
 ## What it does
