@@ -1,0 +1,382 @@
+[
+  {
+    "repo": "ZhangJinHaHaHa/FinchainAgent",
+    "path": "main.py",
+    "node_count": 6,
+    "static_edge_count": 8,
+    "command_send_edges_added": 0,
+    "total_edges": 8,
+    "nodes": [
+      "analyst_a",
+      "analyst_b",
+      "analyst_c",
+      "auditor",
+      "blockchain",
+      "dispatcher"
+    ],
+    "edges": [
+      [
+        "analyst_a",
+        "auditor"
+      ],
+      [
+        "analyst_b",
+        "auditor"
+      ],
+      [
+        "analyst_c",
+        "auditor"
+      ],
+      [
+        "auditor",
+        "blockchain"
+      ],
+      [
+        "auditor",
+        "dispatcher"
+      ],
+      [
+        "dispatcher",
+        "analyst_a"
+      ],
+      [
+        "dispatcher",
+        "analyst_b"
+      ],
+      [
+        "dispatcher",
+        "analyst_c"
+      ]
+    ],
+    "bottlenecks": [
+      "analyst_a",
+      "analyst_b",
+      "analyst_c",
+      "auditor",
+      "blockchain",
+      "dispatcher"
+    ],
+    "bcc_block_count": 1,
+    "articulation_points": [],
+    "cycle_sccs": [
+      [
+        "analyst_a",
+        "analyst_b",
+        "analyst_c",
+        "auditor",
+        "dispatcher"
+      ]
+    ],
+    "governance_findings": [
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['analyst_a', 'analyst_b', 'analyst_c', 'auditor', 'dispatcher'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      },
+      {
+        "severity": "MEDIUM",
+        "code": "SAME_MODEL_HOMOGENEITY",
+        "message": "Generator 'analyst_a' and verifier 'auditor' share model family 'default' with no deterministic anchor between them. Add a deterministic anchor or cross-family verifier."
+      },
+      {
+        "severity": "MEDIUM",
+        "code": "SAME_MODEL_HOMOGENEITY",
+        "message": "Generator 'analyst_b' and verifier 'auditor' share model family 'default' with no deterministic anchor between them. Add a deterministic anchor or cross-family verifier."
+      },
+      {
+        "severity": "MEDIUM",
+        "code": "SAME_MODEL_HOMOGENEITY",
+        "message": "Generator 'analyst_c' and verifier 'auditor' share model family 'default' with no deterministic anchor between them. Add a deterministic anchor or cross-family verifier."
+      }
+    ],
+    "sarif_results": 4
+  },
+  {
+    "repo": "PovedaAqui/cybertrace-ai",
+    "path": "app.py",
+    "node_count": 3,
+    "static_edge_count": 3,
+    "command_send_edges_added": 0,
+    "total_edges": 3,
+    "nodes": [
+      "assistant",
+      "select_tools",
+      "tools"
+    ],
+    "edges": [
+      [
+        "assistant",
+        "tools"
+      ],
+      [
+        "select_tools",
+        "assistant"
+      ],
+      [
+        "tools",
+        "select_tools"
+      ]
+    ],
+    "bottlenecks": [
+      "assistant",
+      "select_tools",
+      "tools"
+    ],
+    "bcc_block_count": 1,
+    "articulation_points": [],
+    "cycle_sccs": [
+      [
+        "assistant",
+        "select_tools",
+        "tools"
+      ]
+    ],
+    "governance_findings": [
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['assistant', 'select_tools', 'tools'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      }
+    ],
+    "sarif_results": 1
+  },
+  {
+    "repo": "Chrisolande/MedReportAI",
+    "path": "app.py",
+    "node_count": 8,
+    "static_edge_count": 9,
+    "command_send_edges_added": 0,
+    "total_edges": 9,
+    "nodes": [
+      "build_section_with_tools",
+      "compile_final_report",
+      "gather_sections",
+      "generate_report_plan",
+      "tools",
+      "validate_report_quality",
+      "write_final_sections",
+      "write_sections"
+    ],
+    "edges": [
+      [
+        "build_section_with_tools",
+        "gather_sections"
+      ],
+      [
+        "compile_final_report",
+        "validate_report_quality"
+      ],
+      [
+        "gather_sections",
+        "compile_final_report"
+      ],
+      [
+        "gather_sections",
+        "write_final_sections"
+      ],
+      [
+        "generate_report_plan",
+        "build_section_with_tools"
+      ],
+      [
+        "generate_report_plan",
+        "gather_sections"
+      ],
+      [
+        "tools",
+        "write_sections"
+      ],
+      [
+        "write_final_sections",
+        "compile_final_report"
+      ],
+      [
+        "write_sections",
+        "tools"
+      ]
+    ],
+    "bottlenecks": [],
+    "bcc_block_count": 4,
+    "articulation_points": [
+      "compile_final_report",
+      "gather_sections"
+    ],
+    "cycle_sccs": [
+      [
+        "tools",
+        "write_sections"
+      ]
+    ],
+    "governance_findings": [
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['tools', 'write_sections'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      }
+    ],
+    "sarif_results": 1
+  },
+  {
+    "repo": "langchain-ai/open_deep_research",
+    "path": "src/legacy/graph.py",
+    "node_count": 9,
+    "static_edge_count": 5,
+    "command_send_edges_added": 3,
+    "total_edges": 8,
+    "nodes": [
+      "build_section_with_web_research",
+      "compile_final_report",
+      "gather_completed_sections",
+      "generate_queries",
+      "generate_report_plan",
+      "human_feedback",
+      "search_web",
+      "write_final_sections",
+      "write_section"
+    ],
+    "edges": [
+      [
+        "build_section_with_web_research",
+        "gather_completed_sections"
+      ],
+      [
+        "generate_queries",
+        "search_web"
+      ],
+      [
+        "generate_report_plan",
+        "human_feedback"
+      ],
+      [
+        "human_feedback",
+        "build_section_with_web_research"
+      ],
+      [
+        "human_feedback",
+        "generate_report_plan"
+      ],
+      [
+        "search_web",
+        "write_section"
+      ],
+      [
+        "write_final_sections",
+        "compile_final_report"
+      ],
+      [
+        "write_section",
+        "search_web"
+      ]
+    ],
+    "bottlenecks": [],
+    "bcc_block_count": 4,
+    "articulation_points": [
+      "build_section_with_web_research"
+    ],
+    "cycle_sccs": [
+      [
+        "generate_report_plan",
+        "human_feedback"
+      ],
+      [
+        "search_web",
+        "write_section"
+      ]
+    ],
+    "governance_findings": [
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['search_web', 'write_section'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      },
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['generate_report_plan', 'human_feedback'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      }
+    ],
+    "sarif_results": 2
+  },
+  {
+    "repo": "langchain-ai/open_deep_research",
+    "path": "src/open_deep_research/deep_researcher.py",
+    "node_count": 9,
+    "static_edge_count": 1,
+    "command_send_edges_added": 7,
+    "total_edges": 8,
+    "nodes": [
+      "clarify_with_user",
+      "compress_research",
+      "final_report_generation",
+      "research_supervisor",
+      "researcher",
+      "researcher_tools",
+      "supervisor",
+      "supervisor_tools",
+      "write_research_brief"
+    ],
+    "edges": [
+      [
+        "clarify_with_user",
+        "write_research_brief"
+      ],
+      [
+        "research_supervisor",
+        "final_report_generation"
+      ],
+      [
+        "researcher",
+        "researcher_tools"
+      ],
+      [
+        "researcher_tools",
+        "compress_research"
+      ],
+      [
+        "researcher_tools",
+        "researcher"
+      ],
+      [
+        "supervisor",
+        "supervisor_tools"
+      ],
+      [
+        "supervisor_tools",
+        "supervisor"
+      ],
+      [
+        "write_research_brief",
+        "research_supervisor"
+      ]
+    ],
+    "bottlenecks": [],
+    "bcc_block_count": 5,
+    "articulation_points": [
+      "research_supervisor",
+      "write_research_brief"
+    ],
+    "cycle_sccs": [
+      [
+        "researcher",
+        "researcher_tools"
+      ],
+      [
+        "supervisor",
+        "supervisor_tools"
+      ]
+    ],
+    "governance_findings": [
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['researcher', 'researcher_tools'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      },
+      {
+        "severity": "CRITICAL",
+        "code": "UNANCHORED_CYCLE",
+        "message": "Cycle SCC ['supervisor', 'supervisor_tools'] lacks safe termination: no deterministic anchor node in cycle; no max_iterations/budget cap stop condition."
+      }
+    ],
+    "sarif_results": 2
+  }
+]

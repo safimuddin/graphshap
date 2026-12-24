@@ -166,6 +166,20 @@ No `~/.claude/projects/*.jsonl` session exists on this machine, so we audited a 
 - `UNANCHORED_CYCLE` (`CRITICAL`): the `['researcher', 'skeptic']` loop has no deterministic anchor node in the static spec (at runtime, `route_after_skeptic` caps iterations at 5).
 - `SAME_MODEL_HOMOGENEITY` (`MEDIUM`): generator `researcher` and verifier `skeptic` share the `gemini` model family with no deterministic check between them.
 
+### Real public GitHub LangGraph audits
+
+AST-extracted real `StateGraph` topologies (including `Command(goto=...)` and `Send(...)` transitions) from 5 public GitHub files and ran GraphSHAP's SCC, dominator, biconnected component, and governance audits (`examples/REAL_GITHUB_AUDITS.json`). These are static topology audits (we did not execute third party repo code or APIs):
+
+| Repo & file | Nodes | Edges (static + `Command`/`Send`) | BCC blocks / APs | Cycle SCCs | Findings |
+| :--- | ---: | :--- | :--- | ---: | ---: |
+| `langchain-ai/open_deep_research` (`deep_researcher.py`) | 9 | 8 (`1 + 7`) | 5 / `research_supervisor`, `write_research_brief` | 2 | 2 `UNANCHORED_CYCLE` |
+| `langchain-ai/open_deep_research` (`src/legacy/graph.py`) | 9 | 8 (`5 + 3`) | 4 / `build_section_with_web_research` | 2 | 2 `UNANCHORED_CYCLE` |
+| `Chrisolande/MedReportAI` (`app.py`) | 8 | 9 (`9 + 0`) | 4 / `compile_final_report`, `gather_sections` | 1 | 1 `UNANCHORED_CYCLE` |
+| `ZhangJinHaHaHa/FinchainAgent` (`main.py`) | 6 | 8 (`8 + 0`) | 1 / none | 1 (5-node) | 1 `UNANCHORED_CYCLE`, 3 `SAME_MODEL_HOMOGENEITY`* |
+| `PovedaAqui/cybertrace-ai` (`app.py`) | 3 | 3 (`3 + 0`) | 1 / none | 1 | 1 `UNANCHORED_CYCLE` |
+
+In `deep_researcher.py`, 7 of the 8 edges live inside `Command(goto=...)` or `Send(...)` calls rather than `add_edge()`. \*`SAME_MODEL_HOMOGENEITY` assumes a single shared model when the static spec omits per-node model names.
+
 ## Limitations
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. Use Docker `--network=none` or PatchGraph for real isolation.
