@@ -164,8 +164,8 @@ Recorded in `examples/LARGE_GRAPH_RESULTS.json` via `examples/run_large_graph_be
 
 | Graph | Nodes (exact space) | Method (solver) | Runs | Cache hits | Tokens saved | BCC blocks / APs | Wall time | Eff. gap | Top harmful culprit(s) |
 | :--- | ---: | :--- | ---: | ---: | ---: | :--- | ---: | ---: | :--- |
-| `enterprise_11node` | 11 (`2,048`) | `exact_short_circuit` (`exact`) | 39 | 10 | 0 (`use_memo=False`) | 1 / none | 221.8s | `+0.500000` | `style_nitpicker` (`-0.2500`), `rumor_aggregator` (`-0.1458`) |
-| `chained_12node_multiblock` | 12 (`4,096`) | `adaptive_kernelshap` (`mgs_qr`) | 136 | 45 | 0 (`use_memo=False`) | 3 / `gate_1`, `gate_2` | 104.4s | `+0.000000` | `noise_blog` (`-0.2391`) |
+| `enterprise_11node` | 11 (`2,048`) | `adaptive_kernelshap` (`mgs_qr`) | 52 | 27 | 0 (`use_memo=False`) | 1 / none | 192.0s | `+0.000000` | `rumor_aggregator` (`-0.3528`), `perf_profiler` (`-0.1632`), `style_nitpicker` (`-0.0654`) |
+| `chained_12node_multiblock` | 12 (`4,096`) | `adaptive_kernelshap` (`mgs_qr`) | 136 | 45 | 0 (`use_memo=False`) | 3 / `gate_1`, `gate_2` | 97.0s | `+0.000000` | `noise_blog` (`-0.2391`) |
 | `support_triage_16node` | 16 (`65,536`) | `adaptive_kernelshap` (`mgs_qr`) | 143 | 52 | 85,864 (`848` memo hits) | 4 / `route_gate`, `merge_gate`, `qa_gate` | 43.3s | `+0.000000` | `stale_policy` (`-0.3583`) |
 | `research_pipeline_20node` | 20 (`1,048,576`) | `adaptive_kernelshap` (`mgs_qr`) | 186 | 61 | 190,174 (`1,418` memo hits) | 5 / `gate_1`..`gate_4` | 27.4s | `+0.000000` | `rumor_x` (`-0.4023`) |
 
@@ -173,7 +173,7 @@ On the 16-node and 20-node live runs (`examples/LARGE_16_20_RESULTS.json`, with 
 
 On the 12-node chained graph, Tarjan decomposition detected all 3 blocks and both articulation points (`gate_1`, `gate_2`), automatically escalated (`block_esc=True`) when `noise_blog` interacted with the global forbidden-term scorer across block boundaries, reused 45 cached coalitions, finished **30x fewer runs than exact** (`136` vs `4,096`), hit `eff_gap=+0.000000`, and correctly labeled `planner`, `gate_1`, `gate_2`, and `formatter` as structural bottlenecks.
 
-On the 11-node enterprise graph, GraphSHAP ran **52x fewer runs than exact** (`39` vs `2,048`) and caught both `style_nitpicker` and `rumor_aggregator` as harmful while labeling `intake_classifier` and `executive_formatter` as bottlenecks. The `+0.500000` efficiency gap came from an edge case in `exact_short_circuit` on the conditional `fast_responder` branch that we still need to investigate.
+On the 11-node enterprise graph, GraphSHAP ran **39x fewer runs than exact** (`52` vs `2,048`), hit `eff_gap=+0.000000` after `SubsetEffGuard` escalated cleanly, and caught `rumor_aggregator`, `perf_profiler`, and `style_nitpicker` as harmful while labeling `intake_classifier` and `executive_formatter` as bottlenecks.
 
 ### Third party trace loading: `Kevin355/Who_and_When`
 
@@ -216,8 +216,8 @@ In `deep_researcher.py`, 7 of the 8 edges live inside `Command(goto=...)` or `Se
 
 Ran `ZhangJinHaHaHa/FinchainAgent`'s 6-node cyclic graph live on `mlx-community/Qwen3-14B-4bit` (`examples/run_finchain_live_shapley.py`, `examples/FINCHAIN_LIVE_SHAPLEY.json`, `use_memo=True`, stubbed Tavily/blockchain tools):
 
-- **Method:** `loo` (`8 / 64` runs, `28.1s`, `77` memo hits / `10,210` tokens saved, `eff_gap=+0.666667`).
-- **Result:** `analyst_a` (`+0.6667`) and `auditor` (`+0.6667`) came out `essential`, while `dispatcher`, `analyst_b`, `analyst_c`, and `blockchain` all had `phi=0.0000` and were cleanly labeled `structural_bottleneck` (not `prunable`). Because `FinchainAgent`'s auditor judge/fallback heavily favors `Analyst_A`, both `analyst_b` and `analyst_c` contributed zero to the final scored report while still burning tokens inside the 5-node cycle.
+- **Method:** `adaptive_kernelshap` (`mgs_qr`, `23 / 64` runs, `38.7s`, `14` cache hits, `307` memo hits / `35,632` tokens saved, `eff_gap=+0.000000`).
+- **Result:** `analyst_a` (`+0.4025`, `loo=+0.6667`) and `auditor` (`+0.4065`, `loo=+0.6667`) came out `essential`, while `dispatcher`, `analyst_b`, `analyst_c`, and `blockchain` all had `loo=0.0000` and were cleanly labeled `structural_bottleneck` (not `prunable`). Because `FinchainAgent`'s auditor judge/fallback heavily favors `Analyst_A`, both `analyst_b` and `analyst_c` contributed zero to the final scored report while still burning tokens inside the 5-node cycle.
 
 ## Limitations
 

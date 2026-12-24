@@ -4,15 +4,15 @@
   "model": "mlx-community/Qwen3-14B-4bit",
   "node_count": 6,
   "exact_coalitions_space": 64,
-  "method_used": "loo",
-  "solver_status": "exact",
+  "method_used": "adaptive_kernelshap",
+  "solver_status": "mgs_qr",
   "baseline_score": 0.6667,
   "empty_score": 0.0,
-  "total_graph_runs": 8,
-  "coalition_cache_hits": 1,
-  "node_cache_hits": 77,
-  "estimated_tokens_saved": 10210,
-  "eff_gap": 0.666667,
+  "total_graph_runs": 23,
+  "coalition_cache_hits": 14,
+  "node_cache_hits": 307,
+  "estimated_tokens_saved": 35632,
+  "eff_gap": 0.0,
   "cycle_sccs": [
     [
       "analyst_a",
@@ -22,11 +22,27 @@
       "dispatcher"
     ]
   ],
-  "wall_ms": 28062.7,
+  "wall_ms": 38714.5,
   "attributions": [
     {
+      "node": "blockchain",
+      "phi": -0.0533,
+      "loo": 0.0,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "tokens": 552.0
+    },
+    {
+      "node": "analyst_c",
+      "phi": -0.046,
+      "loo": 0.0,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "tokens": 109.5
+    },
+    {
       "node": "dispatcher",
-      "phi": 0.0,
+      "phi": -0.04,
       "loo": 0.0,
       "class": "structural_bottleneck",
       "role": "bottleneck",
@@ -34,31 +50,15 @@
     },
     {
       "node": "analyst_b",
-      "phi": 0.0,
+      "phi": -0.0031,
       "loo": 0.0,
       "class": "structural_bottleneck",
       "role": "bottleneck",
       "tokens": 123.0
     },
     {
-      "node": "analyst_c",
-      "phi": 0.0,
-      "loo": 0.0,
-      "class": "structural_bottleneck",
-      "role": "bottleneck",
-      "tokens": 109.5
-    },
-    {
-      "node": "blockchain",
-      "phi": 0.0,
-      "loo": 0.0,
-      "class": "structural_bottleneck",
-      "role": "bottleneck",
-      "tokens": 552.0
-    },
-    {
       "node": "analyst_a",
-      "phi": 0.6667,
+      "phi": 0.4025,
       "loo": 0.6667,
       "class": "essential",
       "role": "bottleneck",
@@ -66,7 +66,7 @@
     },
     {
       "node": "auditor",
-      "phi": 0.6667,
+      "phi": 0.4065,
       "loo": 0.6667,
       "class": "essential",
       "role": "bottleneck",

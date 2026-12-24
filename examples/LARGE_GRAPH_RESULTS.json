@@ -3,44 +3,37 @@
   "graphs": {
     "enterprise_11node": {
       "graph_name": "enterprise_11node_live_mlx",
-      "run_id": "30954e48cbc742fa",
+      "run_id": "d4961a99d533436f",
       "node_count": 11,
       "exact_coalitions_space": 2048,
-      "method_used": "exact_short_circuit",
-      "solver_status": "exact",
+      "method_used": "adaptive_kernelshap",
+      "solver_status": "mgs_qr",
       "baseline_score": 0.25,
       "empty_score": 0.0,
-      "total_graph_runs": 39,
-      "attribution_graph_runs": 25,
-      "coalition_cache_hits": 10,
+      "total_graph_runs": 52,
+      "attribution_graph_runs": 39,
+      "coalition_cache_hits": 27,
       "node_cache_hits": 0,
       "estimated_tokens_saved": 0,
-      "eff_gap": 0.5,
+      "eff_gap": 0.0,
       "block_count": 1,
       "articulation_points": [],
       "block_escalated": false,
-      "avg_hamming_step": 1.0,
-      "avg_shared_prefix_nodes": 2.2667,
+      "avg_hamming_step": 3.6471,
+      "avg_shared_prefix_nodes": 3.1765,
       "escalation_triggered": true,
       "escalation_reasons": [
         "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[all_peers] |D_S|=0.7500",
         "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:security_auditor] |D_S|=0.5000",
         "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:perf_profiler] |D_S|=0.2500",
-        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:rumor_aggregator] |D_S|=0.2500"
+        "TriggerB: sibling group ['perf_profiler', 'rumor_aggregator', 'security_auditor']->risk_scorer[keep:rumor_aggregator] |D_S|=0.2500",
+        "SubsetEffGuard: |R_eff|=0.5000 on 4/11 nodes -> global KernelSHAP"
       ],
-      "wall_ms": 221750.4,
+      "wall_ms": 191989.5,
       "attributions": [
         {
-          "node": "style_nitpicker",
-          "phi": -0.25,
-          "loo": -0.25,
-          "class": "harmful",
-          "role": "branch",
-          "tokens": 140.0
-        },
-        {
           "node": "rumor_aggregator",
-          "phi": -0.1458,
+          "phi": -0.3528,
           "loo": -0.5,
           "class": "harmful",
           "role": "branch",
@@ -48,23 +41,31 @@
         },
         {
           "node": "perf_profiler",
-          "phi": -0.0208,
+          "phi": -0.1632,
           "loo": -0.25,
-          "class": "prunable",
+          "class": "harmful",
           "role": "branch",
           "tokens": 142.0
         },
         {
           "node": "fast_responder",
-          "phi": 0.0,
+          "phi": -0.0797,
           "loo": 0.0,
           "class": "prunable",
           "role": "branch",
           "tokens": 0.0
         },
         {
+          "node": "style_nitpicker",
+          "phi": -0.0654,
+          "loo": -0.25,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 140.0
+        },
+        {
           "node": "compliance_checker",
-          "phi": 0.0,
+          "phi": -0.0233,
           "loo": 0.0,
           "class": "prunable",
           "role": "branch",
@@ -72,39 +73,15 @@
         },
         {
           "node": "adversarial_critic",
-          "phi": 0.0,
+          "phi": -0.0233,
           "loo": 0.0,
           "class": "prunable",
           "role": "branch",
           "tokens": 913.0
         },
         {
-          "node": "security_auditor",
-          "phi": 0.1875,
-          "loo": 0.25,
-          "class": "essential",
-          "role": "branch",
-          "tokens": 141.0
-        },
-        {
-          "node": "risk_scorer",
-          "phi": 0.2292,
-          "loo": 0.25,
-          "class": "essential",
-          "role": "branch",
-          "tokens": 740.0
-        },
-        {
-          "node": "intake_classifier",
-          "phi": 0.25,
-          "loo": 0.25,
-          "class": "essential",
-          "role": "bottleneck",
-          "tokens": 40.0
-        },
-        {
           "node": "draft_report",
-          "phi": 0.25,
+          "phi": 0.1054,
           "loo": 0.25,
           "class": "essential",
           "role": "branch",
@@ -112,18 +89,63 @@
         },
         {
           "node": "executive_formatter",
-          "phi": 0.25,
+          "phi": 0.1777,
           "loo": 0.25,
           "class": "essential",
           "role": "bottleneck",
           "tokens": 1072.0
+        },
+        {
+          "node": "risk_scorer",
+          "phi": 0.18,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 740.0
+        },
+        {
+          "node": "intake_classifier",
+          "phi": 0.2192,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 40.0
+        },
+        {
+          "node": "security_auditor",
+          "phi": 0.2755,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 141.0
         }
       ],
       "context_slices": [
         {
+          "target": "executive_formatter",
+          "key": "critic_feedback",
+          "bytes_saved": 45,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
+          "target": "adversarial_critic",
+          "key": "revision_count",
+          "bytes_saved": 1,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
           "target": "draft_report",
           "key": "compliance_status",
           "bytes_saved": 28,
+          "verdict": "context_poisoning",
+          "guarded": false
+        },
+        {
+          "target": "draft_report",
+          "key": "revision_count",
+          "bytes_saved": 1,
           "verdict": "context_poisoning",
           "guarded": false
         },
@@ -142,23 +164,9 @@
           "guarded": false
         },
         {
-          "target": "executive_formatter",
-          "key": "critic_feedback",
-          "bytes_saved": 45,
-          "verdict": "dead_weight",
-          "guarded": false
-        },
-        {
           "target": "adversarial_critic",
           "key": "draft",
           "bytes_saved": 591,
-          "verdict": "dead_weight",
-          "guarded": false
-        },
-        {
-          "target": "adversarial_critic",
-          "key": "revision_count",
-          "bytes_saved": 1,
           "verdict": "dead_weight",
           "guarded": false
         },
@@ -180,13 +188,6 @@
           "target": "executive_formatter",
           "key": "draft",
           "bytes_saved": 591,
-          "verdict": "essential",
-          "guarded": false
-        },
-        {
-          "target": "draft_report",
-          "key": "revision_count",
-          "bytes_saved": 1,
           "verdict": "essential",
           "guarded": false
         },
@@ -232,7 +233,7 @@
     },
     "chained_12node_multiblock": {
       "graph_name": "chained_12node_multiblock_live_mlx",
-      "run_id": "d22a657089e44b26",
+      "run_id": "7daf6867d9844ae0",
       "node_count": 12,
       "exact_coalitions_space": 4096,
       "method_used": "adaptive_kernelshap",
@@ -257,7 +258,7 @@
       "escalation_reasons": [
         "BlockGuard: cross-block |R_eff|=0.0833 > 0.0200 -> global KernelSHAP"
       ],
-      "wall_ms": 104391.6,
+      "wall_ms": 96953.9,
       "attributions": [
         {
           "node": "noise_blog",
@@ -311,7 +312,7 @@
           "node": "gate_2",
           "phi": 0.0174,
           "loo": 0.0,
-          "class": "prunable",
+          "class": "structural_bottleneck",
           "role": "bottleneck",
           "tokens": 417.0
         },
@@ -319,7 +320,7 @@
           "node": "planner",
           "phi": 0.0238,
           "loo": 0.0,
-          "class": "prunable",
+          "class": "structural_bottleneck",
           "role": "bottleneck",
           "tokens": 46.0
         },
@@ -327,7 +328,7 @@
           "node": "gate_1",
           "phi": 0.0449,
           "loo": 0.0,
-          "class": "prunable",
+          "class": "structural_bottleneck",
           "role": "bottleneck",
           "tokens": 168.0
         },
@@ -351,7 +352,7 @@
           "node": "formatter",
           "phi": 0.0767,
           "loo": 0.0,
-          "class": "prunable",
+          "class": "structural_bottleneck",
           "role": "bottleneck",
           "tokens": 608.0
         }
