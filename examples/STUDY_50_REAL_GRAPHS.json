@@ -1,0 +1,1337 @@
+{
+  "summary": {
+    "total_repos": 50,
+    "node_min": 5,
+    "node_max": 11,
+    "node_avg": 6.48,
+    "with_cycles": 21,
+    "with_cycles_pct": 42.0,
+    "unbounded_cycles": 14,
+    "unbounded_of_cyclic_pct": 66.7,
+    "with_hidden_cmd_send_edges": 3,
+    "with_hidden_cmd_send_pct": 6.0,
+    "with_parallel_join_race": 7,
+    "with_bare_except": 3,
+    "with_os_system_or_shell_true": 1,
+    "large_7plus_count": 18,
+    "decomposable_max_blk_le_5": 15,
+    "decomposable_pct_of_7plus": 83.3
+  },
+  "repos": [
+    {
+      "repo": "USC-FORTIS/AD-AGENT",
+      "path": "main.py",
+      "nodes": 9,
+      "edges_total": 8,
+      "edges_static": 6,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 4,
+      "articulation_points": 5,
+      "bottlenecks": 0,
+      "cycles": 1,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "ZhangJinHaHaHa/FinchainAgent",
+      "path": "main.py",
+      "nodes": 6,
+      "edges_total": 8,
+      "edges_static": 6,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 2,
+      "os_system": 1,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "Chrisolande/MedReportAI",
+      "path": "app.py",
+      "nodes": 8,
+      "edges_total": 9,
+      "edges_static": 4,
+      "edges_cond": 5,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 4,
+      "max_block_size": 3,
+      "articulation_points": 2,
+      "bottlenecks": 0,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "mvdiogo/Langgraph-langchain-Ollama-and-DuckDuckGo",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 5,
+      "edges_static": 3,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 2,
+      "max_block_size": 4,
+      "articulation_points": 1,
+      "bottlenecks": 3,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "generate",
+          "reader": "retrieve",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "grade_documents",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "transform_query",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "web_search",
+          "keys": [
+            "keys"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "Adityagupta930/Recruiter-agency-workflow",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 4,
+      "edges_static": 1,
+      "edges_cond": 3,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 2,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "myakalaarjun/Ai-study-assisstant",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 4,
+      "edges_static": 0,
+      "edges_cond": 4,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 1,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "entbappy/Blog-Writer-Agent-using-LangGraph",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 4,
+      "edges_static": 2,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 2,
+      "max_block_size": 3,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "Akanksha23-cyber/BloodIQ",
+      "path": "app.py",
+      "nodes": 6,
+      "edges_total": 9,
+      "edges_static": 4,
+      "edges_cond": 5,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "sarashs/NVIDIA_contest_2024",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 6,
+      "edges_static": 2,
+      "edges_cond": 4,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 1,
+      "max_block_size": 5,
+      "articulation_points": 0,
+      "bottlenecks": 4,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "generate",
+          "reader": "retrieve",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "grade_documents",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "transform_query",
+          "keys": [
+            "keys"
+          ]
+        },
+        {
+          "branch": "generate",
+          "reader": "web_search",
+          "keys": [
+            "keys"
+          ]
+        }
+      ],
+      "bare_except": 1,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "DEV1XX/xivbot",
+      "path": "main.py",
+      "nodes": 7,
+      "edges_total": 7,
+      "edges_static": 5,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 3,
+      "articulation_points": 5,
+      "bottlenecks": 7,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "thanusri1601/Multi-Role-System-for-SQL-Query-Execution",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 5,
+      "edges_static": 5,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 2,
+      "max_block_size": 4,
+      "articulation_points": 1,
+      "bottlenecks": 1,
+      "cycles": 0,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "FinAgent-Lab/FinAgent_Investment_Agent",
+      "path": "api.py",
+      "nodes": 6,
+      "edges_total": 1,
+      "edges_static": 0,
+      "edges_cond": 1,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "vamsigudipati/Multi-Agent-Legal-RAG",
+      "path": "app.py",
+      "nodes": 6,
+      "edges_total": 9,
+      "edges_static": 2,
+      "edges_cond": 7,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 4,
+      "bcc_blocks": 2,
+      "max_block_size": 5,
+      "articulation_points": 1,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "farzadjannati/Intelligent-Legal-Question-Answering-System-with-Agentic-RAG-Architecture",
+      "path": "app.py",
+      "nodes": 7,
+      "edges_total": 6,
+      "edges_static": 4,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 6,
+      "max_block_size": 2,
+      "articulation_points": 4,
+      "bottlenecks": 2,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 4,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "Rudra-Sankha-Sinhamahapatra/Code-Reviewer-Agent",
+      "path": "main.py",
+      "nodes": 6,
+      "edges_total": 7,
+      "edges_static": 5,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "Palashio/research",
+      "path": "main.py",
+      "nodes": 7,
+      "edges_total": 7,
+      "edges_static": 5,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 4,
+      "articulation_points": 5,
+      "bottlenecks": 7,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "LingYi-Z01/Social-Media-Trend-Agent-Case-Study-MBA",
+      "path": "main.py",
+      "nodes": 8,
+      "edges_total": 11,
+      "edges_static": 5,
+      "edges_cond": 6,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 3,
+      "max_block_size": 6,
+      "articulation_points": 2,
+      "bottlenecks": 7,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "nilsjennissen/langgraph",
+      "path": "app.py",
+      "nodes": 5,
+      "edges_total": 5,
+      "edges_static": 2,
+      "edges_cond": 3,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 2,
+      "max_block_size": 4,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "normal_llm",
+          "reader": "retrieve",
+          "keys": [
+            "question"
+          ]
+        },
+        {
+          "branch": "normal_llm",
+          "reader": "grade_documents",
+          "keys": [
+            "question"
+          ]
+        },
+        {
+          "branch": "normal_llm",
+          "reader": "generate",
+          "keys": [
+            "question"
+          ]
+        },
+        {
+          "branch": "normal_llm",
+          "reader": "transform_query",
+          "keys": [
+            "question"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "lalitdotdev/wayfarer-multiagent",
+      "path": "main.py",
+      "nodes": 7,
+      "edges_total": 7,
+      "edges_static": 5,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 4,
+      "articulation_points": 3,
+      "bottlenecks": 1,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "chitchat_agent",
+          "reader": "planner_agent",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "final_agent",
+          "reader": "planner_agent",
+          "keys": [
+            "messages"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "vladushka2000/codebase_rag",
+      "path": "main.py",
+      "nodes": 8,
+      "edges_total": 6,
+      "edges_static": 4,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 6,
+      "max_block_size": 3,
+      "articulation_points": 4,
+      "bottlenecks": 0,
+      "cycles": 1,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "gautham-balraj/Corrective-RAG",
+      "path": "src/main.py",
+      "nodes": 6,
+      "edges_total": 6,
+      "edges_static": 4,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 3,
+      "max_block_size": 4,
+      "articulation_points": 2,
+      "bottlenecks": 4,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "ashrane111/multi-agent-sre",
+      "path": "src/workflows/incident_workflow.py",
+      "nodes": 6,
+      "edges_total": 8,
+      "edges_static": 3,
+      "edges_cond": 5,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 3,
+      "max_block_size": 4,
+      "articulation_points": 2,
+      "bottlenecks": 4,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "devin-bushey/bad-therapy",
+      "path": "server/graphs/therapy_graph.py",
+      "nodes": 6,
+      "edges_total": 5,
+      "edges_static": 1,
+      "edges_cond": 4,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 2,
+      "bottlenecks": 2,
+      "cycles": 0,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "Krishdluffy/WarehousePilot",
+      "path": "assistant.py",
+      "nodes": 6,
+      "edges_total": 1,
+      "edges_static": 1,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "parkjongmin-ddam/graphrag-paper",
+      "path": "agent/graph.py",
+      "nodes": 7,
+      "edges_total": 7,
+      "edges_static": 4,
+      "edges_cond": 3,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 4,
+      "max_block_size": 4,
+      "articulation_points": 3,
+      "bottlenecks": 5,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "macsamuel123/TrueNorth",
+      "path": "app/graph.py",
+      "nodes": 11,
+      "edges_total": 12,
+      "edges_static": 4,
+      "edges_cond": 8,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 6,
+      "max_block_size": 6,
+      "articulation_points": 5,
+      "bottlenecks": 1,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "vague7/TalentLens",
+      "path": "graph.py",
+      "nodes": 5,
+      "edges_total": 4,
+      "edges_static": 2,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 2,
+      "articulation_points": 2,
+      "bottlenecks": 3,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "imanoop7/AI-Agents-as-Personal-Trainers--Customizing-Fitness-Routines-with-LLMs",
+      "path": "main.py",
+      "nodes": 6,
+      "edges_total": 5,
+      "edges_static": 5,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 4,
+      "bottlenecks": 6,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "botextractai/ai-langgraph-multi-agent",
+      "path": "main.py",
+      "nodes": 5,
+      "edges_total": 5,
+      "edges_static": 4,
+      "edges_cond": 1,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 2,
+      "max_block_size": 4,
+      "articulation_points": 1,
+      "bottlenecks": 5,
+      "cycles": 1,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "omsaisudarshan108/akashteer_ai_agents",
+      "path": "main.py",
+      "nodes": 6,
+      "edges_total": 6,
+      "edges_static": 6,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 3,
+      "max_block_size": 4,
+      "articulation_points": 4,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "saishdesai23/DentalAI",
+      "path": "main.py",
+      "nodes": 5,
+      "edges_total": 5,
+      "edges_static": 3,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 2,
+      "max_block_size": 4,
+      "articulation_points": 1,
+      "bottlenecks": 3,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "kVarunkk/Job-Application-Workflow",
+      "path": "app.py",
+      "nodes": 7,
+      "edges_total": 6,
+      "edges_static": 6,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 6,
+      "max_block_size": 2,
+      "articulation_points": 5,
+      "bottlenecks": 7,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "mpraes/pandas_pipeline_agent_flow_generator",
+      "path": "main.py",
+      "nodes": 9,
+      "edges_total": 11,
+      "edges_static": 5,
+      "edges_cond": 6,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 3,
+      "bcc_blocks": 4,
+      "max_block_size": 5,
+      "articulation_points": 7,
+      "bottlenecks": 9,
+      "cycles": 3,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "yhyu/agentic-text2sql",
+      "path": "app/core/pipeline/graph.py",
+      "nodes": 6,
+      "edges_total": 7,
+      "edges_static": 4,
+      "edges_cond": 3,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "qishuiyimu/multiAgents",
+      "path": "main.py",
+      "nodes": 10,
+      "edges_total": 15,
+      "edges_static": 8,
+      "edges_cond": 7,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 2,
+      "bcc_blocks": 3,
+      "max_block_size": 6,
+      "articulation_points": 2,
+      "bottlenecks": 10,
+      "cycles": 2,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "KaranPunjaPatel/ClarifyRAG",
+      "path": "main.py",
+      "nodes": 6,
+      "edges_total": 4,
+      "edges_static": 3,
+      "edges_cond": 1,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 2,
+      "articulation_points": 2,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "CraftTool/contract-review-workflow",
+      "path": "src/graphs/graph.py",
+      "nodes": 7,
+      "edges_total": 5,
+      "edges_static": 5,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "vajapravin/trove-ecommerce-recommendation",
+      "path": "app/agent/graph.py",
+      "nodes": 7,
+      "edges_total": 7,
+      "edges_static": 5,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 4,
+      "max_block_size": 4,
+      "articulation_points": 5,
+      "bottlenecks": 7,
+      "cycles": 1,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY",
+        "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE"
+      ]
+    },
+    {
+      "repo": "Dhanvin1520/Credit_Risk_RAGSystem",
+      "path": "agent/graph.py",
+      "nodes": 5,
+      "edges_total": 4,
+      "edges_static": 4,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 4,
+      "max_block_size": 2,
+      "articulation_points": 3,
+      "bottlenecks": 5,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "lingxi-agent/Lingxi",
+      "path": "src/agent/supervisor_graph_demo.py",
+      "nodes": 6,
+      "edges_total": 0,
+      "edges_static": 0,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 6,
+      "max_block_size": 1,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "trendmicro/cloud-risk-assessment-agent",
+      "path": "src/core/app.py",
+      "nodes": 8,
+      "edges_total": 4,
+      "edges_static": 4,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 6,
+      "max_block_size": 2,
+      "articulation_points": 2,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "conclude",
+          "reader": "intent",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "conclude",
+          "reader": "querydb",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "conclude",
+          "reader": "mcp_tool",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "conclude",
+          "reader": "reason",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "conclude",
+          "reader": "report",
+          "keys": [
+            "messages"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "taozhan18/MooseAgent",
+      "path": "src/mooseagent/graph.py",
+      "nodes": 6,
+      "edges_total": 9,
+      "edges_static": 4,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 5,
+      "cond_calls": 0,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 2,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "data-gov-my/datagovmy-ai",
+      "path": "src/assistant/chain.py",
+      "nodes": 6,
+      "edges_total": 2,
+      "edges_static": 2,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [
+        {
+          "branch": "decline",
+          "reader": "generate",
+          "keys": [
+            "context"
+          ]
+        },
+        {
+          "branch": "refuse",
+          "reader": "generate",
+          "keys": [
+            "context"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "3600818203/DataAgent",
+      "path": "src/graph/builder.py",
+      "nodes": 5,
+      "edges_total": 0,
+      "edges_static": 0,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 5,
+      "max_block_size": 1,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "Open-Probe/Open-Probe",
+      "path": "src/deepsearch/graph.py",
+      "nodes": 6,
+      "edges_total": 11,
+      "edges_static": 0,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 11,
+      "cond_calls": 0,
+      "bcc_blocks": 1,
+      "max_block_size": 6,
+      "articulation_points": 0,
+      "bottlenecks": 6,
+      "cycles": 1,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "JasonHZS/research-agent",
+      "path": "src/deep_research/graph.py",
+      "nodes": 8,
+      "edges_total": 2,
+      "edges_static": 2,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 7,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "AT1URI/GraphForge",
+      "path": "agents/researcher/graph.py",
+      "nodes": 10,
+      "edges_total": 10,
+      "edges_static": 3,
+      "edges_cond": 2,
+      "edges_hidden_cmd_send": 5,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 3,
+      "articulation_points": 2,
+      "bottlenecks": 0,
+      "cycles": 3,
+      "ast_loop_bound": true,
+      "join_races": [
+        {
+          "branch": "compress_research",
+          "reader": "supervisor_tools",
+          "keys": [
+            "compressed_research",
+            "raw_notes"
+          ]
+        },
+        {
+          "branch": "final_report_generation",
+          "reader": "clarify_with_user",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "final_report_generation",
+          "reader": "human_input",
+          "keys": [
+            "messages"
+          ]
+        },
+        {
+          "branch": "final_report_generation",
+          "reader": "write_research_brief",
+          "keys": [
+            "messages"
+          ]
+        }
+      ],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "UNANCHORED_CYCLE"
+      ]
+    },
+    {
+      "repo": "blaisebits/hackthebot",
+      "path": "agents/EnumAgent.py",
+      "nodes": 6,
+      "edges_total": 4,
+      "edges_static": 4,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 3,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": [
+        "SAME_MODEL_HOMOGENEITY"
+      ]
+    },
+    {
+      "repo": "wananing/Smart-Health-Assistant",
+      "path": "backend/agents/graph.py",
+      "nodes": 6,
+      "edges_total": 5,
+      "edges_static": 0,
+      "edges_cond": 5,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 1,
+      "bcc_blocks": 5,
+      "max_block_size": 2,
+      "articulation_points": 1,
+      "bottlenecks": 1,
+      "cycles": 0,
+      "ast_loop_bound": false,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    },
+    {
+      "repo": "BittnerPierre/AI-Agent-Casebook",
+      "path": "app/video_script/assistant.py",
+      "nodes": 5,
+      "edges_total": 2,
+      "edges_static": 2,
+      "edges_cond": 0,
+      "edges_hidden_cmd_send": 0,
+      "cond_calls": 0,
+      "bcc_blocks": 3,
+      "max_block_size": 2,
+      "articulation_points": 0,
+      "bottlenecks": 0,
+      "cycles": 0,
+      "ast_loop_bound": true,
+      "join_races": [],
+      "bare_except": 0,
+      "os_system": 0,
+      "shell_true": 0,
+      "finding_codes": []
+    }
+  ]
+}

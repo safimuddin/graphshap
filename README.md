@@ -245,6 +245,22 @@ A second batch of 9 larger public GitHub LangGraph repos (`6` to `35` nodes, `ex
 
 On the 35 node `SAMAR-CODE404/backend` graph (`2^35 = 34.4B` exact coalition space), Tarjan biconnected decomposition splits the entire graph into 34 blocks of max size 2, making block level analysis tractable without touching billions of coalitions. AST loop bound detection also eliminated `UNBOUNDED_CYCLE` false positives on `AD-AGENT` and `DIVE`.
 
+### 50 repo open source LangGraph study
+
+Static AST and graph theory audit across **50 public GitHub LangGraph apps** (`5` to `11` nodes in this sample, mean `6.48`; `examples/STUDY_50_REAL_GRAPHS.json`):
+
+| Metric | Count | Share |
+| :--- | ---: | ---: |
+| Graphs with cycles (SCC size > 1) | 21 / 50 | 42.0% |
+| Cyclic graphs lacking an explicit AST loop bound in file | 14 / 21 | 66.7% |
+| 7+ node graphs decomposing into BCC blocks of max size <= 5 | 15 / 18 | **83.3%** |
+| Graphs with candidate parallel join race (writer to `END` read elsewhere) | 7 / 50 | 14.0% |
+| Graphs with edges hidden in `Command(goto=...)` / `Send(...)` | 3 / 50 | 6.0% |
+| Graphs with bare `except:` (can swallow `GraphInterrupt`) | 3 / 50 | 6.0% |
+| Graphs calling `os.system(...)` inside a node | 1 / 50 | 2.0% |
+
+Notable examples: `Open-Probe/Open-Probe` had **11 of 11 edges** hidden in `Command`/`Send`; `taozhan18/MooseAgent` had 5 of 9; `AT1URI/GraphForge` had 5 of 10 and 3 cycles. *(Static findings are triage signals and should be verified manually before opening issues, since loop caps or ordering may live in imported modules.)*
+
 ### Live counterfactual Shapley on `ZhangJinHaHaHa/FinchainAgent`
 
 ![FinchainAgent real GitHub repo graph and GraphSHAP finding](assets/finchain_real_repo.svg)
