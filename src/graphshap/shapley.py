@@ -667,6 +667,7 @@ def _classify_node(
     ci_high: float = 0.0,
     std_error: float = 0.0,
     fdr_rejected: bool | None = None,
+    is_structural_bottleneck: bool = False,
 ) -> tuple[str, str]:
     # Under noisy sampling (SE > 0), do not call a node harmful unless CI excludes 0 (and BH FDR passes when applied) or LOO confirms harm
     fdr_ok = (fdr_rejected is None) or fdr_rejected
@@ -695,6 +696,12 @@ def _classify_node(
             "harmful",
             f"Prune or isolate: harmful under Leave-One-Out (LOO={loo:+.3f}, est phi={phi:+.3f}; "
             "increase max_replays for tighter Shapley confidence).",
+        )
+    if is_structural_bottleneck and phi >= 0.0:
+        return (
+            "structural_bottleneck",
+            f"Keep for topology (structural bottleneck, phi={phi:+.3f}): safe to downgrade to a cheaper "
+            f"model or deterministic script while spending ~{avg_tokens:.0f} tokens ({avg_latency_ms:.1f}ms).",
         )
     return (
         "prunable",
@@ -771,14 +778,15 @@ def _finalize_attributions(
         se = std_err.get(node, 0.0)
         ci_lo, ci_hi = _clip_ci(pq - t_crit * se, pq + t_crit * se, score_bounds)
         eff = (pq / (avg_tok / 1000.0)) if avg_tok > 0 else 0.0
+        s_role = dom.structural_roles.get(node, "branch") if dom is not None else "branch"
+        d_depth = dom.dominator_depths.get(node, 0) if dom is not None else 0
+        is_bn = (node in dom.bottlenecks) if dom is not None else False
         cls, rec = _classify_node(
             pq, loo_deltas.get(node, 0.0), avg_tok, avg_lat, threshold, method,
             ci_low=ci_lo, ci_high=ci_hi, std_error=se,
             fdr_rejected=(fdr_rej_flags[idx] if apply_fdr else None),
+            is_structural_bottleneck=is_bn,
         )
-        s_role = dom.structural_roles.get(node, "branch") if dom is not None else "branch"
-        d_depth = dom.dominator_depths.get(node, 0) if dom is not None else 0
-        is_bn = (node in dom.bottlenecks) if dom is not None else False
         loo_val = loo_deltas.get(node, 0.0)
         # Flag when removing a mandatory structural bottleneck collapses straight to empty score
         conn_drop = bool(
@@ -1488,6 +1496,20 @@ async def acompute_attributions(
                 phi_q[u] = u_pq[u]
                 phi_d[u] = u_pd[u]
                 std_err[u] = u_se[u]
+
+            # Guard: never lock background nodes at LOO if subset exact/KernelSHAP leaves a global efficiency residual
+            eff_res = math.fsum(phi_q.values()) - (baseline_score - empty_score)
+            if len(u_nodes) < n and abs(eff_res) > max(1e-3, 2.0 * sigma_null):
+                escalation_reasons.append(
+                    f"SubsetEffGuard: |R_eff|={abs(eff_res):.4f} on {len(u_nodes)}/{n} nodes -> global KernelSHAP"
+                )
+                method = "adaptive_kernelshap"
+                eval_bits = n
+                max_pairs_global = max(2, (max_replays - n - 2) // 2)
+                phi_q, phi_d, std_err, perms, solver_status, eval_masks = await _run_paired_kernelshap(
+                    runner, nodes, empty_set, max_pairs=max_pairs_global, seed=seed,
+                    phase1_evals=phase1_evals, edge_pairs=edge_pairs,
+                )
 
     avg_hamming, avg_prefix = compute_mask_order_telemetry(eval_masks, eval_bits)
     global_eff_gap = math.fsum(phi_q.values()) - (baseline_score - empty_score)

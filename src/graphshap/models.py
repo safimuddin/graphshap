@@ -102,7 +102,7 @@ class NodeAttribution(BaseModel):
     avg_reasoning_tokens: float = 0.0
     avg_cost_usd: float = 0.0
     efficiency_per_1k_tokens: float = 0.0
-    classification: Literal["essential", "prunable", "harmful"]
+    classification: Literal["essential", "prunable", "harmful", "structural_bottleneck"]
     structural_role: Literal["bottleneck", "branch", "leaf"] = "branch"
     dominator_depth: int = 0
     is_structural_bottleneck: bool = False
@@ -204,7 +204,7 @@ class ProfileReport(BaseModel):
     def pruning_recommendations(self) -> list[str]:
         recs: list[str] = []
         for attr in sorted(self.attributions, key=lambda a: a.shapley_value):
-            if attr.classification in {"harmful", "prunable"} and attr.recommendation:
+            if attr.classification in {"harmful", "prunable", "structural_bottleneck"} and attr.recommendation:
                 recs.append(f"[{attr.classification.upper()}] {attr.node_name}: {attr.recommendation}")
         for sl in self.context_slices:
             if sl.verdict in {"context_poisoning", "dead_weight", "guarded"}:

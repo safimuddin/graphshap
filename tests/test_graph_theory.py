@@ -328,3 +328,62 @@ def test_causal_weighted_edmonds_karp_min_cut_and_dover_integration() -> None:
         delta_min=0.05,
     ).verify(cand, dataset=[{}])
     assert ver.status == "verified_pass"
+
+
+def test_structural_bottleneck_never_classified_prunable() -> None:
+    """Dominator bottlenecks with phi >= 0 below threshold emit structural_bottleneck, never prunable."""
+    from graphshap.shapley import _classify_node
+
+    cls_bn, rec_bn = _classify_node(
+        phi=0.015, loo=0.0, avg_tokens=20.0, avg_latency_ms=1.0,
+        threshold=0.05, method="adaptive_kernelshap", is_structural_bottleneck=True,
+    )
+    assert cls_bn == "structural_bottleneck"
+    assert "downgrade" in rec_bn.lower()
+
+    cls_br, _rec_br = _classify_node(
+        phi=0.015, loo=0.0, avg_tokens=20.0, avg_latency_ms=1.0,
+        threshold=0.05, method="adaptive_kernelshap", is_structural_bottleneck=False,
+    )
+    assert cls_br == "prunable"
+
+    # Negative phi bottleneck can still be flagged harmful
+    cls_harm, _rec_harm = _classify_node(
+        phi=-0.25, loo=-0.25, avg_tokens=20.0, avg_latency_ms=1.0,
+        threshold=0.05, method="exact", is_structural_bottleneck=True,
+    )
+    assert cls_harm == "harmful"
+
+
+def test_subset_eff_guard_restores_zero_efficiency_gap() -> None:
+    """When escalated subset leaves non-zero residual against background LOO nodes, SubsetEffGuard escalates globally."""
+    # 7-node graph where background interaction makes LOO sum diverge from v(N) - v(empty)
+    nodes = {
+        "n1": lambda s: {"a": 1},
+        "n2": lambda s: {"b": 1},
+        "n3": lambda s: {"c": 1},
+        "n4": lambda s: {"d": 1},
+        "n5": lambda s: {"e": 1},
+        "n6": lambda s: {"f": 1},
+        "agg": lambda s: {
+            "score": (
+                (0.5 if (s.get("a") and s.get("b")) else 0.0)
+                + (0.5 if (s.get("c") or s.get("d")) else 0.0)
+            )
+        },
+    }
+    edges = [
+        ("n1", "agg"), ("n2", "agg"), ("n3", "agg"),
+        ("n4", "agg"), ("n5", "agg"), ("n6", "agg"),
+    ]
+    adapter = DictDAGAdapter(nodes=nodes, edges=edges)
+    rep = GraphProfiler(
+        adapter,
+        lambda _ex, o: float(o.get("score", 0.0)),
+        mode="adaptive",
+        max_replays=40,
+        run_context_slicer=False,
+        run_consensus_check=False,
+    ).run([{"score": 0.0}])
+    assert abs(rep.stats.global_efficiency_gap) < 1e-6
+    assert rep.stats.method != "exact_short_circuit" or len(rep.nodes) <= 4
