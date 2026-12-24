@@ -1,5 +1,7 @@
 # GraphSHAP
 
+*Causal attribution, replay verification, and governance for multi-agent LLM workflows (distinct from GNN motif explainability papers of the same name).*
+
 GraphSHAP is a causal profiler for agent graphs. Tracing tells you what ran. GraphSHAP tells you which nodes and state keys actually caused the result, which ones are dead weight you can drop, and whether a fix holds up on replay.
 
 ![GraphSHAP terminal demo](assets/demo.gif)
@@ -7,6 +9,11 @@ GraphSHAP is a causal profiler for agent graphs. Tracing tells you what ran. Gra
 It replays masked combinations of your graph (using `ToolVCRTape` so external APIs replay locally instead of getting hit twice), scores each node with Shapley attribution, spots bloated state keys you can slice, and verifies the pruned graph before you ship it. It also includes optional checks for tainted input, missing approval gates, and reward hacking.
 
 Core dependencies: Pydantic v2 and the Python 3.12 standard library. No numpy, scipy, networkx, or z3, and LangGraph is optional.
+
+> **What it found in the wild:**
+> - **50 repo GitHub study:** 83.3% (15/18) of 7+ node LangGraph apps decompose into Tarjan biconnected blocks of size <= 5; 66.7% (14/21) of cyclic graphs lack an explicit loop bound in the graph file; 14% have candidate parallel join races.
+> - **Live replay on real repos:** Caught zero contribution analyst branches inside `FinchainAgent`'s 5 node cycle (saving 35,632 tokens), plus 3 prunable nodes burning 603 tokens/run and a dead weight state key in `PIMpulse-AI` (37,491 tokens saved).
+> - **Scaling:** Cut a 22 node graph (`4.19M` exact coalitions) down to 159 runs (`26,379x` reduction) with `0.000000` efficiency gap.
 
 ## Install
 
@@ -98,6 +105,8 @@ uv run graphshap sandbox --build -- audit graph.json               # run inside 
 
 ![Real repo discovery on Pranjulchaurasiya/PIMpulse-AI](assets/pimpulse_discovery.svg)
 
+On messy unrigged inputs (`examples/REAL_DISCOVERY_MLX.json`, live `Qwen3-14B-4bit`, `eff_gap=+0.000000`), GraphSHAP flagged 3 prunable nodes burning 603 tokens/run and `dead_weight` state keys in `PIMpulse-AI` (saving 37,491 tokens), and saved 38,657 tokens in `Multi-Agent-Legal-RAG`.
+
 <details>
 <summary><strong>Detailed benchmark tables</strong> (Tier 2, MLX KV cache, 5 topologies, 11 to 22 nodes)</summary>
 
@@ -141,7 +150,7 @@ uv run graphshap sandbox --build -- audit graph.json               # run inside 
 
 ### Ten diverse 15 to 22 node architectures (`examples/TEN_LARGE_GRAPHS_RESULTS.json`)
 
-10/10 hit `eff_gap=+0.000000` in **9.5s total**:
+10/10 hit `eff_gap=+0.000000` in **9.5s total**. Each topology in `examples/run_10_diverse_large_graphs.py` wires 1 live `Qwen3-14B-4bit` node alongside deterministic Python routing and worker nodes, with `use_memo=True` skipping redundant LLM calls across coalitions (compare `enterprise_11node` above, which runs multiple LLM nodes with `use_memo=False` in `192.0s`):
 
 | Architecture | Nodes (exact space) | Runs (reduction) | BCC blocks / cycles | Tokens saved | Wall | Top culprit (`phi`) |
 | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
