@@ -690,7 +690,7 @@ def cmd_sandbox(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="graphshap",
-        description="GraphSHAP v0.4 — Information-flow security, causal governance, and Shapley attribution engine for coding-agent graphs.",
+        description="GraphSHAP — Causal profiler, replay verification, and governance engine for agent graphs.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

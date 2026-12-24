@@ -14,8 +14,14 @@ STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
 def create_app(db_path: str | Path = DEFAULT_DB_PATH) -> FastAPI:
     """Create a FastAPI application backed by a local RunStore SQLite database."""
+    try:
+        from importlib.metadata import version as _pkg_version
+
+        pkg_ver = _pkg_version("graphshap")
+    except Exception:
+        pkg_ver = "0.4.5"
     store = RunStore(db_path)
-    app = FastAPI(title="GraphSHAP", version="0.1.0")
+    app = FastAPI(title="GraphSHAP", version=pkg_ver)
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> str:

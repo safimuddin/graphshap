@@ -15,7 +15,7 @@ GOALS
    - Core (no LangGraph): `pip install graphshap`
    - LangGraph integration: `pip install "graphshap[langgraph]"`
    - Optional UI: `pip install "graphshap[ui]"`
-   - Quick sanity check with zero setup: `uvx graphshap demo --with-pruned`
+   - Quick sanity check with zero setup: `uvx --from "graphshap[langgraph]" graphshap demo --with-pruned`
 3. Do NOT hardcode, print, or commit any API keys. Read credentials strictly from environment variables. Keep `.graphshap/` and `*.db` in `.gitignore`.
 4. Add a minimal, non-invasive integration script `scripts/profile_graph.py` (adapt to the repo's real compiled graph and scorer):
 
@@ -38,7 +38,7 @@ GOALS
         print(report.to_markdown())
         ```
       - For external API or side-effecting tools, wrap them with `ToolVCRTape` so counterfactual replays stay offline and never trigger duplicate writes or repeat API charges.
-      - Never delete a node labeled `structural_bottleneck` (downgrade its model or keep it for topology); only prune `harmful` or `prunable` nodes after confirming with `DoVerVerifier` / tests.
+      - Never delete a node labeled `structural_bottleneck`, `required_sink`, or `unexercised`; pass at least `n >= 10` diverse queries before pruning (`pruning_safe=True`) and confirm with `DoVerVerifier` / tests.
 
    b) For non-LangGraph repos (static audit / CI):
       - Export the graph topology JSON (`entry`, `nodes`, `edges`, `node_roles`, optional `node_taint`, `node_paths`).
@@ -55,7 +55,7 @@ GOALS
         ```bash
         graphshap hook-handler --enforce --trace-out .graphshap/live_trace.jsonl
         ```
-      - For hard network isolation during offline replay, run inside `docker run --rm --network=none`.
+      - For hard network isolation during offline replay, run via `graphshap sandbox --build -- audit graph.json`.
 
 5. Optionally add a CI check (`.github/workflows/graphshap.yml`) running:
    ```bash

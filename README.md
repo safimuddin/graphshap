@@ -28,7 +28,7 @@ pip install "graphshap[langgraph]"
 pip install "graphshap[all]"
 
 # Try the demo without installing
-uvx graphshap demo --with-pruned
+uvx --from "graphshap[langgraph]" graphshap demo --with-pruned
 ```
 
 From a local checkout:
