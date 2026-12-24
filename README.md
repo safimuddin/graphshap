@@ -270,6 +270,18 @@ Ran `ZhangJinHaHaHa/FinchainAgent`'s 6-node cyclic graph live on `mlx-community/
 - **Method:** `adaptive_kernelshap` (`mgs_qr`, `23 / 64` runs, `38.7s`, `14` cache hits, `307` memo hits / `35,632` tokens saved, `eff_gap=+0.000000`).
 - **Result:** `analyst_a` (`+0.4025`, `loo=+0.6667`) and `auditor` (`+0.4065`, `loo=+0.6667`) came out `essential`, while `dispatcher`, `analyst_b`, `analyst_c`, and `blockchain` all had `loo=0.0000` and were cleanly labeled `structural_bottleneck` (not `prunable`). Because `FinchainAgent`'s auditor judge/fallback heavily favors `Analyst_A`, both `analyst_b` and `analyst_c` contributed zero to the final scored report while still burning tokens inside the 5-node cycle.
 
+### Live MLX Shapley on 5 MIT/Apache/BSD GitHub topologies
+
+Preserved each repo's real nodes, edges, and conditional routing with local `Qwen3-14B-4bit` and deterministic local data stubs (`examples/run_5_real_repos_mlx.py`, `examples/FIVE_REAL_REPOS_MLX.json`, `use_memo=True`; **5/5 hit `eff_gap=+0.000000` in 28.2s total**, saving **20,788 tokens**):
+
+| Repo | License | Nodes | Runs (vs exact) | Tokens saved | Wall | Eff. gap | Top essential (`phi`) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `vamsigudipati/Multi-Agent-Legal-RAG` | MIT | 6 | 31 (64) | 4,772 | 11.32s | `+0.000000` | `Replanner` (`+0.474`) |
+| `USC-FORTIS/AD-AGENT` | BSD-2-Clause | 6 | 31 (64) | 5,199 | 8.58s | `+0.000000` | `reviewer` (`+0.348`) |
+| `Adityagupta930/Recruiter-agency-workflow` | Apache-2.0 | 5 | 20 (32) | 649 | 0.62s | `+0.000000` | `assess_skill_set` (`+0.631`) |
+| `Chrisolande/MedReportAI` | MIT | 7 | 42 (128) | 6,042 | 5.34s | `+0.000000` | `tools` (`+0.583`) |
+| `Pranjulchaurasiya/PIMpulse-AI` | MIT | 11 | 49 (2,048) | 4,126 | 2.30s | `+0.000000` | `confidence_and_report` (`+0.730`) |
+
 ## Limitations
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. For hard network isolation, use the included `Dockerfile.sandbox` (`docker run --rm --network=none ...`).

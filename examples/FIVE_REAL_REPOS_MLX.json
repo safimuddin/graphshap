@@ -1,0 +1,162 @@
+{
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "repos": [
+    {
+      "repo": "vamsigudipati/Multi-Agent-Legal-RAG",
+      "license": "MIT",
+      "nodes": 6,
+      "exact_space": 64,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 31,
+      "reduction_x": 2.1,
+      "cache_hits": 15,
+      "memo_hits": 115,
+      "tokens_saved": 4772,
+      "bcc_blocks": 3,
+      "cycles": 1,
+      "eff_gap": 0.0,
+      "wall_s": 11.32,
+      "top_essential": [
+        [
+          "Replanner",
+          0.474
+        ],
+        [
+          "Writer",
+          0.3508
+        ]
+      ],
+      "structural_bottlenecks": [
+        "InputGuard",
+        "Planner"
+      ]
+    },
+    {
+      "repo": "USC-FORTIS/AD-AGENT",
+      "license": "BSD-2-Clause",
+      "nodes": 6,
+      "exact_space": 64,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 31,
+      "reduction_x": 2.1,
+      "cache_hits": 15,
+      "memo_hits": 124,
+      "tokens_saved": 5199,
+      "bcc_blocks": 3,
+      "cycles": 1,
+      "eff_gap": 0.0,
+      "wall_s": 8.58,
+      "top_essential": [
+        [
+          "reviewer",
+          0.3478
+        ],
+        [
+          "optimizer",
+          0.3276
+        ]
+      ],
+      "structural_bottlenecks": [
+        "info_miner",
+        "code_generator",
+        "decider"
+      ]
+    },
+    {
+      "repo": "Adityagupta930/Recruiter-agency-workflow",
+      "license": "Apache-2.0",
+      "nodes": 5,
+      "exact_space": 32,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 20,
+      "reduction_x": 1.6,
+      "cache_hits": 12,
+      "memo_hits": 23,
+      "tokens_saved": 649,
+      "bcc_blocks": 4,
+      "cycles": 0,
+      "eff_gap": 0.0,
+      "wall_s": 0.62,
+      "top_essential": [
+        [
+          "assess_skill_set",
+          0.6309
+        ],
+        [
+          "schedule_hr_interview",
+          0.6203
+        ]
+      ],
+      "structural_bottlenecks": [
+        "categorize_experience"
+      ]
+    },
+    {
+      "repo": "Chrisolande/MedReportAI",
+      "license": "MIT",
+      "nodes": 7,
+      "exact_space": 128,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 42,
+      "reduction_x": 3.0,
+      "cache_hits": 35,
+      "memo_hits": 222,
+      "tokens_saved": 6042,
+      "bcc_blocks": 5,
+      "cycles": 1,
+      "eff_gap": 0.0,
+      "wall_s": 5.34,
+      "top_essential": [
+        [
+          "tools",
+          0.5827
+        ],
+        [
+          "validate_report_quality",
+          0.5252
+        ]
+      ],
+      "structural_bottlenecks": [
+        "generate_report_plan",
+        "gather_sections",
+        "write_final_sections",
+        "compile_final_report"
+      ]
+    },
+    {
+      "repo": "Pranjulchaurasiya/PIMpulse-AI",
+      "license": "MIT",
+      "nodes": 11,
+      "exact_space": 2048,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 49,
+      "reduction_x": 41.8,
+      "cache_hits": 52,
+      "memo_hits": 158,
+      "tokens_saved": 4126,
+      "bcc_blocks": 10,
+      "cycles": 0,
+      "eff_gap": 0.0,
+      "wall_s": 2.3,
+      "top_essential": [
+        [
+          "confidence_and_report",
+          0.7301
+        ],
+        [
+          "auditor",
+          0.2779
+        ]
+      ],
+      "structural_bottlenecks": [
+        "taxonomy_pre",
+        "hyde"
+      ]
+    }
+  ]
+}
