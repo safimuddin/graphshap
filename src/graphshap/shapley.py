@@ -1402,7 +1402,7 @@ async def acompute_attributions(
         t_crit = _t_crit_95(df_eff)
         delta_min = max(0.02, 2.0 * sigma_null)
         tau_eff = max(t_crit * math.sqrt(max(0.0, var_eff)), delta_min)
-        if abs(r_eff) > tau_eff and not (empty_stats.div_mean > 0.5 and base_stats.div_mean == 0.0):
+        if abs(r_eff) > tau_eff and (bool(sccs) or not (empty_stats.div_mean > 0.5 and base_stats.div_mean == 0.0)):
             escalation_triggered = True
             escalation_reasons.append(f"TriggerA: |R_eff|={abs(r_eff):.4f} > {tau_eff:.4f}")
 

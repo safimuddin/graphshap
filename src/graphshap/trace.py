@@ -230,6 +230,21 @@ def _extract_text_content(msg: dict[str, Any]) -> tuple[str, list[dict[str, Any]
     return "\n".join(texts).strip(), tool_uses
 
 
+_METADATA_RECORD_TYPES = frozenset(
+    {
+        "file-history-snapshot",
+        "cost-state",
+        "last-prompt",
+        "atis-latch",
+        "permission-mode",
+        "bridge-session",
+        "mode",
+        "queue-operation",
+        "attachment",
+    }
+)
+
+
 class ClaudeCodeAdapter:
     """Zero-LangGraph adapter for Claude Code JSONL transcripts, dynamic workflows, and Temporal/Restate logs."""
 
@@ -237,6 +252,8 @@ class ClaudeCodeAdapter:
     def from_jsonl(
         path: str | Path,
         workflow_js_path: str | Path | None = None,
+        *,
+        include_metadata: bool = False,
     ) -> ExecutionTrace:
         p = Path(path)
         raw_records: list[dict[str, Any]] = []
@@ -268,6 +285,8 @@ class ClaudeCodeAdapter:
 
         for idx, rec in enumerate(raw_records):
             rec_type = str(rec.get("type", ""))
+            if not include_metadata and rec_type in _METADATA_RECORD_TYPES:
+                continue
             msg = rec.get("message") if isinstance(rec.get("message"), dict) else {}
             mid = msg.get("id") or rec.get("message_id")
             if mid and final_idx_by_msg_id.get(str(mid)) != idx:

@@ -426,3 +426,24 @@ def test_v04_cli_subcommands_smoke(tmp_path: Path, capsys: pytest.CaptureFixture
     rule_ids = {r["id"] for r in run["tool"]["driver"]["rules"]}
     assert "UNPROTECTED_SINK" in rule_ids
     assert any(res["ruleId"] == "UNPROTECTED_SINK" and res["level"] == "error" for res in run["results"])
+
+
+def test_claude_code_adapter_filters_metadata_records_by_default(tmp_path: Path) -> None:
+    """Non-execution metadata rows (cost-state, file-history-snapshot, etc.) are dropped unless requested."""
+    p = tmp_path / "session.jsonl"
+    rows = [
+        {"type": "last-prompt", "lastPrompt": "fix bug"},
+        {"type": "permission-mode", "permissionMode": "default"},
+        {"type": "file-history-snapshot", "snapshot": {}},
+        {"type": "cost-state", "costUSD": 0.01},
+        {"type": "user", "message": {"role": "user", "content": "fix bug"}},
+        {"type": "compact_boundary", "subtype": "compact_boundary"},
+    ]
+    p.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+
+    tr_default = ClaudeCodeAdapter.from_jsonl(p)
+    assert len(tr_default.steps) == 2
+    assert len(tr_default.compact_boundaries) == 1
+
+    tr_all = ClaudeCodeAdapter.from_jsonl(p, include_metadata=True)
+    assert len(tr_all.steps) == 6
