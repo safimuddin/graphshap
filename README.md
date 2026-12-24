@@ -171,6 +171,25 @@ Recorded in `examples/LARGE_GRAPH_RESULTS.json` via `examples/run_large_graph_be
 
 On the 16-node and 20-node live runs (`examples/LARGE_16_20_RESULTS.json`, with `use_memo=True`), GraphSHAP cut the search space by **458x** (`143` vs `65,536`) and **5,637x** (`186` vs `1,048,576`), kept `eff_gap=+0.000000` on both, saved **85.9K** and **190.2K** tokens via node memoization, and pinned `stale_policy` and `rumor_x` as the top harmful culprits. Both runs also exposed one small jitter edge case where `intake` (`phi=-0.0295`) and `ingest` (`phi=-0.0536`) slipped past the initial `phi >= 0` bottleneck guard; that check has been tightened in `shapley.py` so non-harmful bottlenecks always emit `structural_bottleneck`.
 
+### Ten diverse 15 to 22 node live architectures (Qwen3-14B-4bit)
+
+Recorded in `examples/TEN_LARGE_GRAPHS_RESULTS.json` via `examples/run_10_diverse_large_graphs.py` (`use_memo=True`, `mode="adaptive"`, 10/10 hit `eff_gap=+0.000000` in **9.5s total**):
+
+| Architecture | Nodes (exact space) | Runs (reduction) | BCC blocks / cycles | Tokens saved | Wall | Top culprit (`phi`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | :--- |
+| `wide_fanout_16` | 16 (`65,536`) | 43 (`1,524x`) | 1 / 0 | 4,454 | 0.48s | `poison_node` (`-0.324`) |
+| `chained_4block_16` | 16 (`65,536`) | 115 (`570x`) | 7 / 0 | 36,585 | 0.69s | `b1_bad` (`-0.376`) |
+| `diamond_layers_17` | 17 (`131,072`) | 48 (`2,731x`) | 1 / 0 | 5,009 | 0.55s | `l2_poison` (`-0.393`) |
+| `hierarchical_tree_15` | 15 (`32,768`) | 43 (`762x`) | 1 / 0 | 3,211 | 1.64s | `leaf_poison` (`-0.367`) |
+| `redundant_or_gate_16` | 16 (`65,536`) | 50 (`1,311x`) | 1 / 0 | 4,158 | 0.47s | `stale_3` (`-0.042`)* |
+| `cyclic_multi_critic_16` | 16 (`65,536`) | 71 (`923x`) | 13 / 2 | 20,452 | 1.63s | `critic_b` (`-0.113`)* |
+| `conditional_router_18` | 18 (`262,144`) | 54 (`4,855x`) | 1 / 0 | 5,372 | 0.45s | `deep_bad` (`-0.346`) |
+| `additive_serial_15` | 15 (`32,768`) | 56 (`585x`) | 14 / 0 | 5,820 | 0.44s | none (clean additive) |
+| `dual_pipeline_join_18` | 18 (`262,144`) | 54 (`4,855x`) | 1 / 0 | 6,457 | 0.59s | `p1_4` (`-0.376`) |
+| `mega_enterprise_22` | 22 (`4,194,304`) | 159 (`26,379x`) | 10 / 0 | 71,869 | 2.60s | `m_stale` (`-0.354`) |
+
+*\*On `redundant_or_gate_16`, `stale_3` is one of three symmetric bad retrievers (`stale_1`, `stale_2`, `stale_3`). On `cyclic_multi_critic_16`, GraphSHAP detected both retry cycles and blamed `critic_b` inside the `draft_b <-> critic_b` loop.*
+
 On the 12-node chained graph, Tarjan decomposition detected all 3 blocks and both articulation points (`gate_1`, `gate_2`), automatically escalated (`block_esc=True`) when `noise_blog` interacted with the global forbidden-term scorer across block boundaries, reused 45 cached coalitions, finished **30x fewer runs than exact** (`136` vs `4,096`), hit `eff_gap=+0.000000`, and correctly labeled `planner`, `gate_1`, `gate_2`, and `formatter` as structural bottlenecks.
 
 On the 11-node enterprise graph, GraphSHAP ran **39x fewer runs than exact** (`52` vs `2,048`), hit `eff_gap=+0.000000` after `SubsetEffGuard` escalated cleanly, and caught `rumor_aggregator`, `perf_profiler`, and `style_nitpicker` as harmful while labeling `intake_classifier` and `executive_formatter` as bottlenecks.
