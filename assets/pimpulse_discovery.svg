@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 356" width="1120" height="356" style="font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="pm-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A"/>
+    </marker>
+    <marker id="pm-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+    <style>
+      .flow { stroke-dasharray: 6 5; animation: dash 1.6s linear infinite; }
+      .race { stroke-dasharray: 5 5; animation: dash 1.1s linear infinite; }
+      @keyframes dash { to { stroke-dashoffset: -22; } }
+    </style>
+  </defs>
+
+  <rect width="1120" height="356" rx="12" fill="#FAF9F6" stroke="#E2DFD7" stroke-width="1"/>
+  <text x="32" y="38" font-size="18" font-weight="700" fill="#18181B">Real repo discovery: Pranjulchaurasiya/PIMpulse-AI (MIT, 11 nodes)</text>
+  <text x="32" y="59" font-size="12.5" fill="#52525B">Static AST found the missing join edge; live MLX (65/2,048 runs, 37.5K tok saved, eff_gap = 0.0) proved it costs -0.15 when missed.</text>
+
+  <!-- Graph canvas -->
+  <rect x="28" y="82" width="1064" height="194" rx="10" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.2"/>
+
+  <!-- Main horizontal pipeline edges -->
+  <line x1="126" y1="150" x2="152" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <line x1="226" y1="150" x2="254" y2="150" stroke="#1D4ED8" stroke-width="1.6" class="flow" marker-end="url(#pm-arr)"/>
+  <line x1="358" y1="150" x2="384" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <line x1="488" y1="150" x2="514" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <line x1="618" y1="150" x2="644" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <line x1="744" y1="150" x2="770" y2="150" stroke="#1D4ED8" stroke-width="1.6" class="flow" marker-end="url(#pm-arr)"/>
+  <line x1="876" y1="150" x2="902" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <line x1="998" y1="150" x2="1018" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+
+  <!-- Vision branch down from hyde -> vision_describe -> END -->
+  <path d="M 189 170 L 189 232 L 254 232" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#pm-arr)"/>
+  <line x1="378" y1="232" x2="430" y2="232" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
+  <!-- Missing join edge (animated red pulsing dashed) -->
+  <path d="M 378 220 Q 590 250 823 174" fill="none" stroke="#B91C1C" stroke-width="2" class="race" marker-end="url(#pm-red)">
+    <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+  </path>
+  <rect x="524" y="216" width="218" height="22" rx="11" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="633" y="231" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">Missing join edge (-0.15 if race hits)</text>
+
+  <!-- Nodes row 1 -->
+  <rect x="44" y="130" width="82" height="40" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="85" y="147" text-anchor="middle" font-size="9.5" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">taxonomy</text>
+  <text x="85" y="160" text-anchor="middle" font-size="8.5" fill="#B45309">bottleneck</text>
+
+  <rect x="154" y="130" width="72" height="40" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="190" y="147" text-anchor="middle" font-size="10" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">hyde</text>
+  <text x="190" y="160" text-anchor="middle" font-size="8.5" fill="#B45309">bottleneck</text>
+
+  <rect x="256" y="130" width="102" height="40" rx="6" fill="#F4F4F5" stroke="#C8C3B8"/>
+  <text x="307" y="147" text-anchor="middle" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">retrieve_fuse</text>
+  <text x="307" y="160" text-anchor="middle" font-size="8.5" fill="#52525B">262 tok</text>
+
+  <rect x="386" y="130" width="102" height="40" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="437" y="147" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#1D4ED8">grade_docs</text>
+  <text x="437" y="160" text-anchor="middle" font-size="8.5" fill="#1D4ED8">+0.20 (ess.)</text>
+
+  <rect x="516" y="130" width="102" height="40" rx="6" fill="#F4F4F5" stroke="#C8C3B8"/>
+  <text x="567" y="147" text-anchor="middle" font-size="9.5" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#18181B">extract_attrs</text>
+  <text x="567" y="160" text-anchor="middle" font-size="8.5" fill="#52525B">111 tok</text>
+
+  <rect x="646" y="130" width="98" height="40" rx="6" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="695" y="147" text-anchor="middle" font-size="9" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#B91C1C">grounding</text>
+  <text x="695" y="160" text-anchor="middle" font-size="8.5" fill="#B91C1C">prunable 220t</text>
+
+  <rect x="772" y="130" width="104" height="40" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="824" y="147" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#1D4ED8">reconcile_vis</text>
+  <text x="824" y="160" text-anchor="middle" font-size="8.5" fill="#1D4ED8">+0.16 (ess.)</text>
+
+  <rect x="904" y="130" width="94" height="40" rx="6" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="951" y="147" text-anchor="middle" font-size="9" font-weight="600" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#B91C1C">tax_ref + aud</text>
+  <text x="951" y="160" text-anchor="middle" font-size="8.5" fill="#B91C1C">prunable 383t</text>
+
+  <rect x="1020" y="130" width="56" height="40" rx="6" fill="#F0FDF4" stroke="#86EFAC" stroke-width="1.5"/>
+  <text x="1048" y="147" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#15803D">report</text>
+  <text x="1048" y="160" text-anchor="middle" font-size="8.5" fill="#15803D">+0.43</text>
+
+  <!-- Vision row nodes -->
+  <rect x="256" y="212" width="122" height="40" rx="6" fill="#EFF6FF" stroke="#60A5FA" stroke-width="1.5"/>
+  <text x="317" y="229" text-anchor="middle" font-size="9.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#1D4ED8">vision_describe</text>
+  <text x="317" y="242" text-anchor="middle" font-size="8.5" fill="#1D4ED8">+0.05 (ess.)</text>
+
+  <rect x="432" y="212" width="54" height="40" rx="6" fill="#F4F4F5" stroke="#C8C3B8"/>
+  <text x="459" y="236" text-anchor="middle" font-size="10" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#71717A">END</text>
+
+  <!-- Bottom 3 takeaway pills -->
+  <rect x="28" y="290" width="342" height="46" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="44" y="310" font-size="11.5" font-weight="700" fill="#B91C1C">1. Live race verified (-0.1500)</text>
+  <text x="44" y="326" font-size="10.5" fill="#52525B">reconcile_vision.vision_raw_attrs is essential</text>
+
+  <rect x="389" y="290" width="342" height="46" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="405" y="310" font-size="11.5" font-weight="700" fill="#B45309">2. 603 tok/run dead weight</text>
+  <text x="405" y="326" font-size="10.5" fill="#52525B">grounding, tax_refine, auditor had loo = 0.00</text>
+
+  <rect x="750" y="290" width="342" height="46" rx="8" fill="#F0FDF4" stroke="#86EFAC"/>
+  <text x="766" y="310" font-size="11.5" font-weight="700" fill="#15803D">3. Safe structure protection</text>
+  <text x="766" y="326" font-size="10.5" fill="#52525B">taxonomy_pre &amp; hyde locked as bottlenecks</text>
+</svg>

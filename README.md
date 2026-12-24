@@ -124,6 +124,8 @@ uv run graphshap hook-handler --enforce --trace-out .graphshap/live_trace.jsonl
 
 ## Benchmarks
 
+![Empirical proof: live MLX scaling and 50 repo GitHub study](assets/scaling_and_study.svg)
+
 ### Tier 2 synthetic suite
 
 ```bash
@@ -251,6 +253,8 @@ A second batch of 9 larger public GitHub LangGraph repos (`6` to `35` nodes, `ex
 On the 35 node `SAMAR-CODE404/backend` graph (`2^35 = 34.4B` exact coalition space), Tarjan biconnected decomposition splits the entire graph into 34 blocks of max size 2, making block level analysis tractable without touching billions of coalitions. AST loop bound detection also eliminated `UNBOUNDED_CYCLE` false positives on `AD-AGENT` and `DIVE`.
 
 ### 50 repo open source LangGraph study
+
+![Real repo discovery on Pranjulchaurasiya/PIMpulse-AI](assets/pimpulse_discovery.svg)
 
 Static AST and graph theory audit across **50 public GitHub LangGraph apps** (`5` to `11` nodes in this sample, mean `6.48`; `examples/STUDY_50_REAL_GRAPHS.json`):
 
