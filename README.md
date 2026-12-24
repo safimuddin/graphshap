@@ -51,11 +51,13 @@ for attr in sorted(report.attributions, key=lambda a: a.shapley_value):
     print(f"{attr.node_name:20s} phi={attr.shapley_value:+.4f} class={attr.classification}")
 ```
 
-Or run the demo without wiring up a graph:
+Or try the demo without wiring up a graph:
 
 ```bash
-uv run graphshap demo --with-pruned
+uvx graphshap demo --with-pruned
 ```
+
+Want your coding agent to set all of this up in your repo automatically? Copy and paste [AGENT_SETUP_SPEC.md](AGENT_SETUP_SPEC.md) into Claude Code, Cursor, Codex, or Antigravity.
 
 ## What it does
 
