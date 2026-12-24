@@ -207,3 +207,64 @@ def test_sarif_export_includes_v045_rules() -> None:
     rule_ids = {r["id"] for r in sarif["runs"][0]["tool"]["driver"]["rules"]}
     assert "POST_APPROVAL_MUTATION" in rule_ids
     assert "NON_IDEMPOTENT_RETRY_SINK" in rule_ids
+
+
+def test_cc_bundle_regressions(tmp_path) -> None:
+    """Regression tests for all 5 findings from the live Claude Code 2.1.358 experiment bundle."""
+    import json
+    import subprocess
+    import sys
+    from graphshap.hooks import HookTraceAdapter
+    from graphshap.trace import ClaudeCodeAdapter
+
+    # 1. Base CLI imports zero langgraph
+    rc = subprocess.call(
+        [
+            sys.executable,
+            "-c",
+            "import sys, graphshap.cli; assert 'langgraph' not in sys.modules",
+        ]
+    )
+    assert rc == 0
+
+    # 2 & 3. Bookkeeping records filtered + isApiErrorMessage preserved as is_error=True
+    jl = tmp_path / "cc.jsonl"
+    rows = [
+        {"type": "api-request-route", "route": "anthropic"},
+        {"type": "api-request-shape", "shape": {}},
+        {"type": "api-request-blob", "content": "dup"},
+        {"type": "api-request", "id": "r1"},
+        {"type": "user", "message": {"role": "user", "content": "hello"}},
+        {
+            "type": "assistant",
+            "isApiErrorMessage": True,
+            "error": "authentication_failed",
+            "message": {"role": "assistant", "model": "<synthetic>", "content": "Not logged in"},
+        },
+    ]
+    jl.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+    tr = ClaudeCodeAdapter.from_jsonl(jl)
+    assert len(tr.steps) == 2
+    assert tr.steps[1].is_error is True
+
+    # 4. SARIF driver version matches package version (never stale 0.4.0)
+    sarif = findings_to_sarif([], [])
+    assert sarif["runs"][0]["tool"]["driver"]["version"] != "0.4.0"
+
+    # 5. Hook JSONL record includes exit_code, decision, findings, stderr
+    hook_out = tmp_path / "hooks.jsonl"
+    adapter = HookTraceAdapter(trace_out=hook_out, enforce=True, base_dir=tmp_path)
+    dec = adapter.handle_event(
+        {
+            "hook_event_name": "PreToolUse",
+            "agent_id": "a1",
+            "tool_name": "Edit",
+            "tool_input": {"file_path": ".claude/settings.json", "content": "# test"},
+        }
+    )
+    assert dec.exit_code == 2
+    logged = json.loads(hook_out.read_text(encoding="utf-8").strip())
+    assert logged["exit_code"] == 2
+    assert logged["decision"] == "block"
+    assert logged["findings"]
+    assert "BLOCKED" in logged["stderr"]

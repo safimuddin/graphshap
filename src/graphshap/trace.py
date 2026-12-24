@@ -241,6 +241,10 @@ _METADATA_RECORD_TYPES = frozenset(
         "mode",
         "queue-operation",
         "attachment",
+        "api-request-route",
+        "api-request-shape",
+        "api-request-blob",
+        "api-request",
     }
 )
 
@@ -370,6 +374,11 @@ class ClaudeCodeAdapter:
                     step_idx += 1
             else:
                 node_id = f"subagent_{sub_id}" if sub_id else f"{role_str}_{step_idx}"
+                is_err = bool(
+                    rec.get("isApiErrorMessage") is True
+                    or rec.get("error")
+                    or msg.get("is_error") is True
+                )
                 steps.append(
                     TraceStep(
                         step_index=step_idx,
@@ -381,6 +390,7 @@ class ClaudeCodeAdapter:
                         agent_id=str(sub_id) if sub_id else None,
                         message_id=str(mid) if mid else None,
                         worktree_path=worktree_path,
+                        is_error=is_err,
                         taint=taint,
                     )
                 )

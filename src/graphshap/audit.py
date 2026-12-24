@@ -641,10 +641,17 @@ def findings_to_sarif(
     governance_findings: list[GovernanceFinding],
     tampering_violations: list[str] | None = None,
     *,
-    tool_version: str = "0.4.0",
+    tool_version: str | None = None,
     artifact_uri: str = "graph.json",
 ) -> dict[str, Any]:
     """Convert GraphSHAP IFC security, governance, and AST tampering findings to SARIF 2.1.0."""
+    if tool_version is None:
+        try:
+            from importlib.metadata import version as _pkg_version
+
+            tool_version = _pkg_version("graphshap")
+        except Exception:
+            tool_version = "0.4.4"
 
     def _level(sev: str) -> str:
         s = sev.upper()

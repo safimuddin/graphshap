@@ -9,16 +9,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from graphshap.benchmark import run_fault_localization_benchmark, run_tier2_benchmark
-from graphshap.demo import (
-    build_demo_graph_v1,
-    build_demo_graph_v2_pruned,
-    demo_dataset,
-    demo_scorer,
-)
 from graphshap.models import ProfileReport
 from graphshap.otel_import import import_trace_file
-from graphshap.profiler import GraphProfiler
 from graphshap.store import DEFAULT_DB_PATH, RunStore, diff_reports
 from graphshap.vcr import ToolVCRTape
 
@@ -63,6 +55,14 @@ def _print_report(report: ProfileReport) -> None:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
+    from graphshap.demo import (
+        build_demo_graph_v1,
+        build_demo_graph_v2_pruned,
+        demo_dataset,
+        demo_scorer,
+    )
+    from graphshap.profiler import GraphProfiler
+
     store = RunStore(args.db)
     dataset = demo_dataset()
 
@@ -100,6 +100,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
 
 
 def cmd_profile(args: argparse.Namespace) -> int:
+    from graphshap.profiler import GraphProfiler
+
     app = _import_object(args.graph)
     if callable(app) and not hasattr(app, "invoke") and not hasattr(app, "compile"):
         app = app()
@@ -152,6 +154,8 @@ def cmd_import_otel(args: argparse.Namespace) -> int:
 
 
 def cmd_benchmark(args: argparse.Namespace) -> int:
+    from graphshap.benchmark import run_fault_localization_benchmark, run_tier2_benchmark
+
     if args.tier2:
         t2 = run_tier2_benchmark()
         print("\n=== GraphSHAP Tier 2 Benchmark (OR-Gate, AND-Gate, Cycle, Rare-Safety) ===")

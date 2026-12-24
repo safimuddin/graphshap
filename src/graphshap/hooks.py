@@ -127,17 +127,27 @@ class HookTraceAdapter:
         tool_name = _normalize_hook_tool_name(raw_tool)
         tool_input = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else {}
 
-        self._append_trace(
-            {
-                "hook_event_name": event_name,
-                "session_id": session_id,
-                "agent_id": agent_id,
-                "agent_type": agent_type,
-                "worktree_path": worktree_path,
-                "tool_name": raw_tool,
-                "tool_input": tool_input,
-            }
-        )
+        base_record = {
+            "hook_event_name": event_name,
+            "session_id": session_id,
+            "agent_id": agent_id,
+            "agent_type": agent_type,
+            "worktree_path": worktree_path,
+            "tool_name": raw_tool,
+            "tool_input": tool_input,
+        }
+
+        def _finish(dec: HookDecision) -> HookDecision:
+            self._append_trace(
+                {
+                    **base_record,
+                    "exit_code": dec.exit_code,
+                    "decision": "block" if dec.exit_code == 2 else "allow",
+                    "findings": dec.findings,
+                    "stderr": dec.stderr,
+                }
+            )
+            return dec
 
         # Normalize args hash for FM-1.3 retry-loop tracking
         args_sig = hashlib.sha256(
@@ -148,22 +158,22 @@ class HookTraceAdapter:
         if event_name == "PostToolUseFailure":
             with self._lock:
                 self._retry_counts[retry_key] = self._retry_counts.get(retry_key, 0) + 1
-            return HookDecision(exit_code=0)
+            return _finish(HookDecision(exit_code=0))
 
         if event_name == "PostToolUse":
             with self._lock:
                 self._retry_counts.pop(retry_key, None)
-            return HookDecision(exit_code=0)
+            return _finish(HookDecision(exit_code=0))
 
         if event_name in {"SubagentStop", "Stop", "WorktreeRemove"}:
             with self._lock:
                 to_drop = [k for k, owner in self._active_files.items() if owner == agent_id]
                 for k in to_drop:
                     self._active_files.pop(k, None)
-            return HookDecision(exit_code=0)
+            return _finish(HookDecision(exit_code=0))
 
         if event_name != "PreToolUse":
-            return HookDecision(exit_code=0)
+            return _finish(HookDecision(exit_code=0))
 
         # Track concurrent worktree file ownership even when non-enforcing (to detect collisions)
         raw_path = tool_input.get("file_path") or tool_input.get("path") or tool_input.get("target")
@@ -182,7 +192,7 @@ class HookTraceAdapter:
                     self._active_files[wt_key] = agent_id
 
         if not self.enforce:
-            return HookDecision(exit_code=0, findings=[collision_msg] if collision_msg else [])
+            return _finish(HookDecision(exit_code=0, findings=[collision_msg] if collision_msg else []))
 
         block_reasons: list[str] = []
 
@@ -224,12 +234,14 @@ class HookTraceAdapter:
                 block_reasons.append(f"[{gate.code}] {gate.reason}")
 
         if block_reasons:
-            return HookDecision(
-                exit_code=2,
-                stderr="GraphSHAP PreToolUse BLOCKED:\n" + "\n".join(f"- {r}" for r in block_reasons),
-                findings=block_reasons,
+            return _finish(
+                HookDecision(
+                    exit_code=2,
+                    stderr="GraphSHAP PreToolUse BLOCKED:\n" + "\n".join(f"- {r}" for r in block_reasons),
+                    findings=block_reasons,
+                )
             )
-        return HookDecision(exit_code=0)
+        return _finish(HookDecision(exit_code=0))
 
     def handle_stdin(self) -> int:
         raw = sys.stdin.read().strip()
