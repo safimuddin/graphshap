@@ -1,0 +1,17 @@
+# Optional hard network isolation for offline GraphSHAP replays.
+# Build: docker build -f Dockerfile.sandbox -t graphshap-sandbox .
+# Run:   docker run --rm --network=none -v "$PWD:/work" -w /work graphshap-sandbox graphshap audit graph.json
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+COPY pyproject.toml README.md LICENSE ./
+COPY src ./src
+
+RUN pip install --no-cache-dir ".[langgraph]"
+
+ENTRYPOINT []
+CMD ["graphshap", "demo", "--with-pruned"]
