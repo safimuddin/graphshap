@@ -59,7 +59,9 @@ def test_exact_shapley_satisfies_efficiency_axiom_and_identifies_roles() -> None
     by_node = report.node_map()
     assert by_node["market_researcher"].classification == "essential"
     assert by_node["skeptic"].classification == "essential"
-    assert by_node["competitor_researcher"].classification == "prunable"
+    assert by_node["competitor_researcher"].classification == "prunable_on_sample"
+    assert report.pruning_safe is False
+    assert any("LOW_QUERY_COVERAGE" in w for w in report.coverage_warnings)
     assert by_node["noise_scraper"].classification == "harmful"
     assert by_node["noise_scraper"].shapley_value < 0
 

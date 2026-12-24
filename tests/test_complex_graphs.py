@@ -50,8 +50,10 @@ def test_11node_cyclic_diamond_graph_monte_carlo_and_slicer() -> None:
     assert by_node["security_auditor"].shapley_value > 0
     assert by_node["perf_profiler"].shapley_value > 0
     assert by_node["risk_scorer"].shapley_value > 0
-    # Dead-weight node
-    assert by_node["style_nitpicker"].classification == "prunable"
+    # Dead-weight node (n < min_pruning_queries -> safely marked prunable_on_sample)
+    assert by_node["style_nitpicker"].classification == "prunable_on_sample"
+    assert report.pruning_safe is False
+    assert any("LOW_QUERY_COVERAGE" in w for w in report.coverage_warnings)
     assert abs(by_node["style_nitpicker"].shapley_value) < 0.02
     # Harmful context-poisoning node
     assert by_node["rumor_aggregator"].classification == "harmful"

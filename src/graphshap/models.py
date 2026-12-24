@@ -102,11 +102,21 @@ class NodeAttribution(BaseModel):
     avg_reasoning_tokens: float = 0.0
     avg_cost_usd: float = 0.0
     efficiency_per_1k_tokens: float = 0.0
-    classification: Literal["essential", "prunable", "harmful", "structural_bottleneck"]
+    classification: Literal[
+        "essential",
+        "prunable",
+        "prunable_on_sample",
+        "unexercised",
+        "harmful",
+        "structural_bottleneck",
+        "required_sink",
+    ]
     structural_role: Literal["bottleneck", "branch", "leaf"] = "branch"
     dominator_depth: int = 0
     is_structural_bottleneck: bool = False
     connectivity_drop_flag: bool = False
+    execution_count: int = 0
+    execution_rate: float = 0.0
     keys_read: list[str] = Field(default_factory=list)
     keys_written: list[str] = Field(default_factory=list)
     recommendation: str = ""
@@ -195,6 +205,10 @@ class ProfileReport(BaseModel):
     commitment_nodes: list[str] = Field(default_factory=list)
     cycle_sccs: list[list[str]] = Field(default_factory=list)
     pricing_summary: dict[str, dict[str, float]] = Field(default_factory=dict)
+    query_count: int = 1
+    min_pruning_queries: int = 10
+    pruning_safe: bool = False
+    coverage_warnings: list[str] = Field(default_factory=list)
     stats: ProfilingStats
     metadata: dict[str, Any] = Field(default_factory=dict)
 
@@ -204,7 +218,14 @@ class ProfileReport(BaseModel):
     def pruning_recommendations(self) -> list[str]:
         recs: list[str] = []
         for attr in sorted(self.attributions, key=lambda a: a.shapley_value):
-            if attr.classification in {"harmful", "prunable", "structural_bottleneck"} and attr.recommendation:
+            if attr.classification in {
+                "harmful",
+                "prunable",
+                "prunable_on_sample",
+                "unexercised",
+                "structural_bottleneck",
+                "required_sink",
+            } and attr.recommendation:
                 recs.append(f"[{attr.classification.upper()}] {attr.node_name}: {attr.recommendation}")
         for sl in self.context_slices:
             if sl.verdict in {"context_poisoning", "dead_weight", "guarded"}:
@@ -219,10 +240,13 @@ class ProfileReport(BaseModel):
             "",
             f"- **Run ID:** `{self.run_id}`",
             f"- **Baseline Score:** `{self.baseline_score:.4f}` (empty baseline `{self.empty_coalition_score:.4f}`)",
+            f"- **Query Coverage:** `n={self.query_count}` (min `{self.min_pruning_queries}`, `pruning_safe={self.pruning_safe}`)",
             f"- **Method:** `{self.stats.method}` ({self.stats.total_graph_runs} runs, "
             f"{self.stats.node_cache_hits} cache hits, ~{self.stats.estimated_tokens_saved} tokens saved, "
             f"efficiency gap `{self.stats.global_efficiency_gap:+.6f}`)",
         ]
+        for w in self.coverage_warnings:
+            lines.append(f"- **Coverage Warning:** {w}")
         if self.stats.escalation_triggered:
             lines.append(f"- **Escalation Gate:** Triggered ({'; '.join(self.stats.escalation_reasons)})")
         if self.origin_nodes or self.commitment_nodes:

@@ -61,6 +61,7 @@ class GraphProfiler:
         cost_per_1k_output_tokens: float = 0.0015,
         run_context_slicer: bool = True,
         run_consensus_check: bool = True,
+        min_pruning_queries: int = 10,
         vcr_tape: Any = None,
         seed: int = 42,
     ) -> None:
@@ -91,6 +92,7 @@ class GraphProfiler:
         self.cost_per_1k_output_tokens = cost_per_1k_output_tokens
         self.run_context_slicer = run_context_slicer
         self.run_consensus_check = run_consensus_check
+        self.min_pruning_queries = max(1, min_pruning_queries)
         self.vcr_tape = vcr_tape
         self.seed = seed
 
@@ -166,6 +168,7 @@ class GraphProfiler:
             max_sequential_trials=self.max_sequential_trials,
             score_bounds=self.score_bounds,
             fdr_q=self.fdr_q,
+            min_pruning_queries=self.min_pruning_queries,
             seed=self.seed,
         )
         attribution_graph_runs = runner.total_graph_runs
@@ -261,5 +264,9 @@ class GraphProfiler:
             commitment_nodes=outcome.commitment_nodes,
             cycle_sccs=outcome.cycle_sccs,
             pricing_summary=pricing_summary,
+            query_count=len(dataset),
+            min_pruning_queries=self.min_pruning_queries,
+            pruning_safe=(len(dataset) >= self.min_pruning_queries),
+            coverage_warnings=outcome.coverage_warnings,
             stats=stats,
         )

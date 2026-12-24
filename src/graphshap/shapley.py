@@ -668,28 +668,34 @@ def _classify_node(
     std_error: float = 0.0,
     fdr_rejected: bool | None = None,
     is_structural_bottleneck: bool = False,
+    *,
+    execution_count: int = 1,
+    query_count: int = 1,
+    min_pruning_queries: int = 10,
+    is_terminal_sink: bool = False,
 ) -> tuple[str, str]:
+    # Rule 1: never mark an unexercised branch as prunable
+    if execution_count == 0:
+        return (
+            "unexercised",
+            f"Ran on 0/{max(1, query_count)} queries; do not prune without branch-covering inputs.",
+        )
+
     # Under noisy sampling (SE > 0), do not call a node harmful unless CI excludes 0 (and BH FDR passes when applied) or LOO confirms harm
     fdr_ok = (fdr_rejected is None) or fdr_rejected
     ci_confirms_harm = (std_error <= 1e-9) or (ci_high < 0.0 and fdr_ok) or (loo < -threshold)
     ci_confirms_help = (std_error <= 1e-9) or (ci_low > 0.0 and fdr_ok) or (loo > threshold)
 
-    if phi > threshold and ci_confirms_help:
-        return (
-            "essential",
-            f"Keep: positive causal lift (phi={phi:+.3f}, LOO={loo:+.3f}).",
-        )
     if phi < -threshold and ci_confirms_harm:
         return (
             "harmful",
             f"Prune or isolate: degrades output quality (phi={phi:+.3f}) while spending "
             f"~{avg_tokens:.0f} tokens ({avg_latency_ms:.1f}ms). Inspect Context Slicer for poisoning keys.",
         )
-    if method in {"monte_carlo", "kernelshap", "adaptive_kernelshap"} and loo > threshold:
+    if phi > threshold and ci_confirms_help:
         return (
             "essential",
-            f"Keep: essential under Leave-One-Out (LOO={loo:+.3f}, est phi={phi:+.3f}; "
-            "increase max_replays for tighter Shapley confidence).",
+            f"Keep: positive causal lift (phi={phi:+.3f}, LOO={loo:+.3f}).",
         )
     if method in {"monte_carlo", "kernelshap", "adaptive_kernelshap"} and loo < -threshold:
         return (
@@ -697,11 +703,29 @@ def _classify_node(
             f"Prune or isolate: harmful under Leave-One-Out (LOO={loo:+.3f}, est phi={phi:+.3f}; "
             "increase max_replays for tighter Shapley confidence).",
         )
+    if method in {"monte_carlo", "kernelshap", "adaptive_kernelshap"} and loo > threshold:
+        return (
+            "essential",
+            f"Keep: essential under Leave-One-Out (LOO={loo:+.3f}, est phi={phi:+.3f}; "
+            "increase max_replays for tighter Shapley confidence).",
+        )
     if is_structural_bottleneck:
+        if is_terminal_sink:
+            return (
+                "required_sink",
+                f"Terminal sink node (phi={phi:+.3f}): only exits to END; keep or verify whether side effect is needed "
+                f"(~{avg_tokens:.0f} tokens, {avg_latency_ms:.1f}ms).",
+            )
         return (
             "structural_bottleneck",
             f"Keep for topology (structural bottleneck, phi={phi:+.3f}): safe to downgrade to a cheaper "
             f"model or deterministic script while spending ~{avg_tokens:.0f} tokens ({avg_latency_ms:.1f}ms).",
+        )
+    if query_count < min_pruning_queries:
+        return (
+            "prunable_on_sample",
+            f"Low impact on n={query_count} sample (< min_pruning_queries={min_pruning_queries}, phi={phi:+.3f}, "
+            f"~{avg_tokens:.0f} tokens). Re-run on a broader query set before deleting.",
         )
     return (
         "prunable",
@@ -726,11 +750,15 @@ def _finalize_attributions(
     dom: DominatorAnalysis | None = None,
     baseline_score: float = 0.0,
     empty_score: float = 0.0,
-) -> list[NodeAttribution]:
+    *,
+    query_count: int = 1,
+    min_pruning_queries: int = 10,
+    static_edges: list[TopologyEdge] | None = None,
+) -> tuple[list[NodeAttribution], list[str]]:
     node_stats: dict[str, dict[str, Any]] = {
         n: {
             "tokens": [], "cache_r": [], "cache_c": [], "reason": [],
-            "cost": [], "latency": [], "reads": set(), "writes": set(),
+            "cost": [], "latency": [], "reads": set(), "writes": set(), "examples": set(),
         }
         for n in nodes
     }
@@ -745,6 +773,21 @@ def _finalize_attributions(
             entry["latency"].append(ev.duration_ms)
             entry["reads"].update(ev.keys_read)
             entry["writes"].update(ev.keys_written)
+            entry["examples"].add(ev.example_index)
+
+    # Outgoing non-END targets per node for required_sink vs structural_bottleneck
+    non_end_out: dict[str, set[str]] = {n: set() for n in nodes}
+    node_set = set(nodes)
+    for e in static_edges or []:
+        if e.source in node_set and e.target not in {"END", "__end__"} and e.target in node_set and e.target != e.source:
+            non_end_out[e.source].add(e.target)
+
+    coverage_warnings: list[str] = []
+    if query_count < min_pruning_queries:
+        coverage_warnings.append(
+            f"LOW_QUERY_COVERAGE: profiled on n={query_count} queries (< min_pruning_queries={min_pruning_queries}). "
+            "Valid for per-trace root-cause debugging, NOT safe for permanent pruning."
+        )
 
     t_crit = _t_crit_95(df)
     has_noise = any(std_err.get(node, 0.0) > 1e-9 for node in nodes)
@@ -767,6 +810,12 @@ def _finalize_attributions(
     attributions: list[NodeAttribution] = []
     for idx, node in enumerate(nodes):
         st = node_stats[node]
+        exec_count = len(st["examples"])
+        exec_rate = exec_count / max(1, query_count)
+        if exec_count == 0:
+            coverage_warnings.append(
+                f"UNEXERCISED_BRANCH: node '{node}' ran on 0/{query_count} queries; do not prune without branch-covering inputs."
+            )
         avg_tok = sum(st["tokens"]) / len(st["tokens"]) if st["tokens"] else 0.0
         avg_cr = sum(st["cache_r"]) / len(st["cache_r"]) if st["cache_r"] else 0.0
         avg_cc = sum(st["cache_c"]) / len(st["cache_c"]) if st["cache_c"] else 0.0
@@ -781,11 +830,16 @@ def _finalize_attributions(
         s_role = dom.structural_roles.get(node, "branch") if dom is not None else "branch"
         d_depth = dom.dominator_depths.get(node, 0) if dom is not None else 0
         is_bn = (node in dom.bottlenecks) if dom is not None else False
+        is_sink = len(non_end_out.get(node, set())) == 0
         cls, rec = _classify_node(
             pq, loo_deltas.get(node, 0.0), avg_tok, avg_lat, threshold, method,
             ci_low=ci_lo, ci_high=ci_hi, std_error=se,
             fdr_rejected=(fdr_rej_flags[idx] if apply_fdr else None),
             is_structural_bottleneck=is_bn,
+            execution_count=exec_count,
+            query_count=query_count,
+            min_pruning_queries=min_pruning_queries,
+            is_terminal_sink=is_sink,
         )
         loo_val = loo_deltas.get(node, 0.0)
         # Flag when removing a mandatory structural bottleneck collapses straight to empty score
@@ -794,7 +848,7 @@ def _finalize_attributions(
             and (baseline_score - empty_score) > threshold
             and (baseline_score - loo_val) <= (empty_score + 1e-6)
         )
-        if is_bn:
+        if is_bn and cls not in {"required_sink", "unexercised"}:
             rec = f"[structural bottleneck] {rec}"
         if conn_drop:
             rec = f"{rec} [connectivity drop: removing choke point collapses output to empty baseline]"
@@ -823,13 +877,15 @@ def _finalize_attributions(
                 dominator_depth=d_depth,
                 is_structural_bottleneck=is_bn,
                 connectivity_drop_flag=conn_drop,
+                execution_count=exec_count,
+                execution_rate=round(exec_rate, 4),
                 keys_read=sorted(st["reads"]),
                 keys_written=sorted(st["writes"]),
                 recommendation=rec,
             )
         )
     attributions.sort(key=lambda a: a.shapley_value, reverse=True)
-    return attributions
+    return attributions, coverage_warnings
 
 
 async def _run_exact_shapley(
@@ -1128,6 +1184,7 @@ class AttributionOutcome:
     block_count: int = 0
     articulation_points: list[str] = field(default_factory=list)
     block_escalated: bool = False
+    coverage_warnings: list[str] = field(default_factory=list)
 
 
 async def acompute_attributions(
@@ -1145,6 +1202,7 @@ async def acompute_attributions(
     max_sequential_trials: int = 6,
     score_bounds: tuple[float, float] | None = (0.0, 1.0),
     fdr_q: float = 0.05,
+    min_pruning_queries: int = 10,
     seed: int = 42,
 ) -> AttributionOutcome:
     """Unified attribution engine supporting exact, exact_short_circuit, adaptive, kernelshap, mc, and loo."""
@@ -1516,10 +1574,13 @@ async def acompute_attributions(
 
     avg_hamming, avg_prefix = compute_mask_order_telemetry(eval_masks, eval_bits)
     global_eff_gap = math.fsum(phi_q.values()) - (baseline_score - empty_score)
-    attributions = _finalize_attributions(
+    attributions, coverage_warnings = _finalize_attributions(
         nodes, phi_q, phi_d, std_err, loo_q, div_rates,
         baseline_trace, threshold, method, df_eff, score_bounds, fdr_q=fdr_q,
         dom=dom, baseline_score=baseline_score, empty_score=empty_score,
+        query_count=len(runner.dataset),
+        min_pruning_queries=min_pruning_queries,
+        static_edges=static_edges,
     )
     origins, commitments = _compute_fault_locus(attributions, nodes, active_idg, threshold)
 
@@ -1543,6 +1604,7 @@ async def acompute_attributions(
         block_count=len(blocks),
         articulation_points=sorted(art_points),
         block_escalated=block_escalated,
+        coverage_warnings=coverage_warnings,
     )
 
 

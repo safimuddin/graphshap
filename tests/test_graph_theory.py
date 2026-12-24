@@ -344,8 +344,76 @@ def test_structural_bottleneck_never_classified_prunable() -> None:
     cls_br, _rec_br = _classify_node(
         phi=0.015, loo=0.0, avg_tokens=20.0, avg_latency_ms=1.0,
         threshold=0.05, method="adaptive_kernelshap", is_structural_bottleneck=False,
+        query_count=12, min_pruning_queries=10,
     )
     assert cls_br == "prunable"
+
+
+def test_pruning_safety_guardrails_precedence() -> None:
+    """Verify v0.4.4 classification precedence: unexercised, required_sink, structural_bottleneck, prunable_on_sample, prunable."""
+    from graphshap.models import TopologyEdge, TraceEvent
+    from graphshap.shapley import _classify_node, _finalize_attributions
+    from graphshap.idg import compute_dominator_analysis
+
+    # Rule 1: unexercised beats everything else (never prunable)
+    cls_unex, rec_unex = _classify_node(
+        phi=0.0, loo=0.0, avg_tokens=0.0, avg_latency_ms=0.0,
+        threshold=0.03, method="exact",
+        execution_count=0, query_count=15, min_pruning_queries=10,
+    )
+    assert cls_unex == "unexercised"
+    assert "0/15" in rec_unex
+
+    # Rule 4: terminal sink dominator -> required_sink
+    cls_sink, _ = _classify_node(
+        phi=-0.02, loo=0.0, avg_tokens=10.0, avg_latency_ms=1.0,
+        threshold=0.03, method="exact",
+        is_structural_bottleneck=True, is_terminal_sink=True,
+        execution_count=10, query_count=10, min_pruning_queries=10,
+    )
+    assert cls_sink == "required_sink"
+
+    # Rule 5: low query count -> prunable_on_sample
+    cls_sample, _ = _classify_node(
+        phi=0.0, loo=0.0, avg_tokens=10.0, avg_latency_ms=1.0,
+        threshold=0.03, method="exact",
+        is_structural_bottleneck=False,
+        execution_count=1, query_count=3, min_pruning_queries=10,
+    )
+    assert cls_sample == "prunable_on_sample"
+
+    # Integration with _finalize_attributions: warnings + execution_rate + required_sink
+    edges = [TopologyEdge(source="entry", target="branch"), TopologyEdge(source="entry", target="sink")]
+    dom = compute_dominator_analysis(["entry", "branch", "sink"], [(e.source, e.target) for e in edges])
+    trace = [
+        TraceEvent(step_index=0, example_index=0, node_name="entry", input_tokens=10),
+        TraceEvent(step_index=1, example_index=0, node_name="sink", input_tokens=5),
+    ]
+    attrs, warns = _finalize_attributions(
+        ["entry", "branch", "sink"],
+        phi_qual={"entry": 0.0, "branch": 0.0, "sink": 0.0},
+        phi_div={"entry": 0.0, "branch": 0.0, "sink": 0.0},
+        std_err={"entry": 0.0, "branch": 0.0, "sink": 0.0},
+        loo_deltas={"entry": 0.0, "branch": 0.0, "sink": 0.0},
+        div_rates={"entry": 0.0, "branch": 0.0, "sink": 0.0},
+        baseline_trace=trace,
+        threshold=0.03,
+        method="exact",
+        df=1.0,
+        score_bounds=(0.0, 1.0),
+        dom=dom,
+        query_count=1,
+        min_pruning_queries=10,
+        static_edges=edges,
+    )
+    by_name = {a.node_name: a for a in attrs}
+    assert by_name["branch"].classification == "unexercised"
+    assert by_name["branch"].execution_count == 0
+    assert by_name["branch"].execution_rate == 0.0
+    assert by_name["entry"].execution_count == 1
+    assert by_name["entry"].execution_rate == 1.0
+    assert any("LOW_QUERY_COVERAGE" in w for w in warns)
+    assert any("UNEXERCISED_BRANCH" in w and "branch" in w for w in warns)
 
     # Negative phi bottleneck can still be flagged harmful
     cls_harm, _rec_harm = _classify_node(

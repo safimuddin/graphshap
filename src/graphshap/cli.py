@@ -36,9 +36,12 @@ def _print_report(report: ProfileReport) -> None:
     print(f"\n=== GraphSHAP Report: {report.graph_name} [{label}] (run_id={report.run_id}) ===")
     print(
         f"Baseline Score: {report.baseline_score:.4f} | Empty Baseline: {report.empty_coalition_score:.4f} | "
+        f"Queries: n={report.query_count} (pruning_safe={report.pruning_safe}) | "
         f"Method: {report.stats.method.upper()} ({report.stats.total_graph_runs} runs, "
         f"{report.stats.node_cache_hits} cache hits, eff_gap={report.stats.global_efficiency_gap:+.6f})"
     )
+    for w in report.coverage_warnings:
+        print(f"WARNING: {w}")
     if report.stats.escalation_triggered:
         print(f"Escalation Gate: TRIGGERED ({'; '.join(report.stats.escalation_reasons)})")
     if report.origin_nodes or report.commitment_nodes:
