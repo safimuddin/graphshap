@@ -180,6 +180,13 @@ AST-extracted real `StateGraph` topologies (including `Command(goto=...)` and `S
 
 In `deep_researcher.py`, 7 of the 8 edges live inside `Command(goto=...)` or `Send(...)` calls rather than `add_edge()`. \*`SAME_MODEL_HOMOGENEITY` assumes a single shared model when the static spec omits per-node model names.
 
+### Live counterfactual Shapley on `ZhangJinHaHaHa/FinchainAgent`
+
+Ran `ZhangJinHaHaHa/FinchainAgent`'s 6-node cyclic graph live on `mlx-community/Qwen3-14B-4bit` (`examples/run_finchain_live_shapley.py`, `examples/FINCHAIN_LIVE_SHAPLEY.json`, `use_memo=True`, stubbed Tavily/blockchain tools):
+
+- **Method:** `loo` (`8 / 64` runs, `28.1s`, `77` memo hits / `10,210` tokens saved, `eff_gap=+0.666667`).
+- **Result:** `analyst_a` (`+0.6667`) and `auditor` (`+0.6667`) came out `essential`, while `dispatcher`, `analyst_b`, `analyst_c`, and `blockchain` all had `phi=0.0000` and were cleanly labeled `structural_bottleneck` (not `prunable`). Because `FinchainAgent`'s auditor judge/fallback heavily favors `Analyst_A`, both `analyst_b` and `analyst_c` contributed zero to the final scored report while still burning tokens inside the 5-node cycle.
+
 ## Limitations
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. Use Docker `--network=none` or PatchGraph for real isolation.
