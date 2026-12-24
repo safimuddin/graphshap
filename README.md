@@ -229,6 +229,22 @@ AST-extracted real `StateGraph` topologies (including `Command(goto=...)` and `S
 
 In `deep_researcher.py`, 7 of the 8 edges live inside `Command(goto=...)` or `Send(...)` calls rather than `add_edge()`. \*`SAME_MODEL_HOMOGENEITY` assumes a single shared model when the static spec omits per-node model names.
 
+A second batch of 9 larger public GitHub LangGraph repos (`6` to `35` nodes, `examples/REAL_GITHUB_AUDITS_V2.json`) tested `v0.4.3` AST loop bound detection and biconnected decomposition in the wild:
+
+| Repo & file | Nodes | Edges | BCC blocks (max size) | APs | Cycles | Loop bound | Findings |
+| :--- | ---: | ---: | :--- | ---: | ---: | :--- | :--- |
+| `SAMAR-CODE404/backend` (`Main.py`) | 35 | 36 | 34 (`2`) | 33 | 0 | yes | `SAME_MODEL_HOMOGENEITY`* |
+| `24mlight/A_Share_investment_Agent` (`src/main.py`) | 12 | 7 | 10 (`2`) | 2 | 0 | no | none |
+| `Pranjulchaurasiya/PIMpulse-AI` (`graph.py`) | 11 | 11 | 4 (`8`) | 8 | 1 | no | `UNBOUNDED_CYCLE`, `UNANCHORED_CYCLE`, `SAME_MODEL_HOMOGENEITY`* |
+| `USC-FORTIS/AD-AGENT` (`main.py`) | 9 | 8 | 5 (`4`) | 5 | 1 | yes | `UNANCHORED_CYCLE`, `SAME_MODEL_HOMOGENEITY`* |
+| `kargarisaac/telegram_link_summarizer_agent` (`agent.py`) | 8 | 11 | 2 (`7`) | 1 | 0 | yes | none |
+| `shiyeshu/Autopt` (`graph.py`) | 7 | 7 | 4 (`3`) | 2 | 1 | no | `UNBOUNDED_CYCLE`, `UNANCHORED_CYCLE` |
+| `Akanksha23-cyber/BloodIQ` (`app.py`) | 6 | 9 | 1 (`6`) | 0 | 1 | no | `UNBOUNDED_CYCLE`, `UNANCHORED_CYCLE` |
+| `PanasonicConnect/DIVE` (`main.py`) | 6 | 6 | 3 (`4`) | 4 | 1 | yes | `UNANCHORED_CYCLE` |
+| `imanoop7/AI-Agents-as-Personal-Trainers` (`main.py`) | 6 | 5 | 5 (`2`) | 4 | 0 | no | none |
+
+On the 35 node `SAMAR-CODE404/backend` graph (`2^35 = 34.4B` exact coalition space), Tarjan biconnected decomposition splits the entire graph into 34 blocks of max size 2, making block level analysis tractable without touching billions of coalitions. AST loop bound detection also eliminated `UNBOUNDED_CYCLE` false positives on `AD-AGENT` and `DIVE`.
+
 ### Live counterfactual Shapley on `ZhangJinHaHaHa/FinchainAgent`
 
 ![FinchainAgent real GitHub repo graph and GraphSHAP finding](assets/finchain_real_repo.svg)

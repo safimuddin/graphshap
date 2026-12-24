@@ -1,0 +1,265 @@
+[
+  {
+    "repo": "USC-FORTIS/AD-AGENT",
+    "path": "main.py",
+    "node_count": 9,
+    "edge_count": 8,
+    "cond_edges": 1,
+    "bcc_blocks": 5,
+    "max_block_size": 4,
+    "articulation_points": [
+      "code_generator",
+      "decider",
+      "evaluator",
+      "reviewer",
+      "selector"
+    ],
+    "cycle_sccs": [
+      [
+        "code_generator",
+        "decider",
+        "reviewer"
+      ]
+    ],
+    "ast_loop_bound_detected": true,
+    "bottleneck_count": 0,
+    "finding_codes": [
+      "SAME_MODEL_HOMOGENEITY",
+      "UNANCHORED_CYCLE"
+    ],
+    "finding_count": 3,
+    "sarif_results": 3
+  },
+  {
+    "repo": "Akanksha23-cyber/BloodIQ",
+    "path": "app.py",
+    "node_count": 6,
+    "edge_count": 9,
+    "cond_edges": 1,
+    "bcc_blocks": 1,
+    "max_block_size": 6,
+    "articulation_points": [],
+    "cycle_sccs": [
+      [
+        "agent1_extract",
+        "agent2_causes",
+        "agent3_cures",
+        "ask_user",
+        "manager"
+      ]
+    ],
+    "ast_loop_bound_detected": false,
+    "bottleneck_count": 6,
+    "finding_codes": [
+      "UNANCHORED_CYCLE",
+      "UNBOUNDED_CYCLE"
+    ],
+    "finding_count": 2,
+    "sarif_results": 2
+  },
+  {
+    "repo": "24mlight/A_Share_investment_Agent",
+    "path": "src/main.py",
+    "node_count": 12,
+    "edge_count": 7,
+    "cond_edges": 0,
+    "bcc_blocks": 10,
+    "max_block_size": 2,
+    "articulation_points": [
+      "market_data_agent",
+      "risk_management_agent"
+    ],
+    "cycle_sccs": [],
+    "ast_loop_bound_detected": false,
+    "bottleneck_count": 0,
+    "finding_codes": [],
+    "finding_count": 0,
+    "sarif_results": 0
+  },
+  {
+    "repo": "shiyeshu/Autopt",
+    "path": "graph.py",
+    "node_count": 7,
+    "edge_count": 7,
+    "cond_edges": 2,
+    "bcc_blocks": 4,
+    "max_block_size": 3,
+    "articulation_points": [
+      "executor",
+      "operator"
+    ],
+    "cycle_sccs": [
+      [
+        "deputy",
+        "strategist"
+      ]
+    ],
+    "ast_loop_bound_detected": false,
+    "bottleneck_count": 0,
+    "finding_codes": [
+      "UNANCHORED_CYCLE",
+      "UNBOUNDED_CYCLE"
+    ],
+    "finding_count": 2,
+    "sarif_results": 2
+  },
+  {
+    "repo": "imanoop7/AI-Agents-as-Personal-Trainers--Customizing-Fitness-Routines-with-LLMs",
+    "path": "main.py",
+    "node_count": 6,
+    "edge_count": 5,
+    "cond_edges": 0,
+    "bcc_blocks": 5,
+    "max_block_size": 2,
+    "articulation_points": [
+      "feedback_collection",
+      "progress_monitoring",
+      "routine_adjustment",
+      "routine_generation"
+    ],
+    "cycle_sccs": [],
+    "ast_loop_bound_detected": false,
+    "bottleneck_count": 6,
+    "finding_codes": [],
+    "finding_count": 0,
+    "sarif_results": 0
+  },
+  {
+    "repo": "kargarisaac/telegram_link_summarizer_agent",
+    "path": "agent.py",
+    "node_count": 8,
+    "edge_count": 11,
+    "cond_edges": 6,
+    "bcc_blocks": 2,
+    "max_block_size": 7,
+    "articulation_points": [
+      "llm_router"
+    ],
+    "cycle_sccs": [],
+    "ast_loop_bound_detected": true,
+    "bottleneck_count": 3,
+    "finding_codes": [],
+    "finding_count": 0,
+    "sarif_results": 0
+  },
+  {
+    "repo": "Pranjulchaurasiya/PIMpulse-AI",
+    "path": "graph.py",
+    "node_count": 11,
+    "edge_count": 11,
+    "cond_edges": 1,
+    "bcc_blocks": 4,
+    "max_block_size": 8,
+    "articulation_points": [
+      "auditor",
+      "check_grounding",
+      "extract_attributes",
+      "grade_documents",
+      "hyde",
+      "reconcile_vision",
+      "retrieve_and_fuse",
+      "taxonomy_refine"
+    ],
+    "cycle_sccs": [
+      [
+        "auditor",
+        "check_grounding",
+        "extract_attributes",
+        "grade_documents",
+        "reconcile_vision",
+        "retrieve_and_fuse",
+        "taxonomy_refine"
+      ]
+    ],
+    "ast_loop_bound_detected": false,
+    "bottleneck_count": 2,
+    "finding_codes": [
+      "SAME_MODEL_HOMOGENEITY",
+      "UNANCHORED_CYCLE",
+      "UNBOUNDED_CYCLE"
+    ],
+    "finding_count": 4,
+    "sarif_results": 4
+  },
+  {
+    "repo": "SAMAR-CODE404/backend",
+    "path": "Main.py",
+    "node_count": 35,
+    "edge_count": 36,
+    "cond_edges": 8,
+    "bcc_blocks": 34,
+    "max_block_size": 2,
+    "articulation_points": [
+      "DCF_modelling_a",
+      "DCF_modelling_b",
+      "assess_integration_risks",
+      "assess_potential_legal_risks",
+      "assess_regulatory_compliance",
+      "calculate_merger_valuation",
+      "conduct_legal_due_diligence",
+      "consistency_checker",
+      "fin_human_approval_a",
+      "fin_human_approval_b",
+      "finalize_legal_report",
+      "finalize_merger_report",
+      "financial_ratio_a",
+      "financial_ratio_b",
+      "financial_reporting_a",
+      "financial_reporting_b",
+      "generate_queries_b",
+      "industry_positioning_a",
+      "industry_positioning_b",
+      "operations_reporting_a",
+      "operations_reporting_b",
+      "ops_human_approval_a",
+      "ops_human_approval_b",
+      "rag_summary_generator",
+      "report_structure_creator",
+      "research_human_approval_a",
+      "research_human_approval_b",
+      "section_template_generator",
+      "supply_chain_analysis_a",
+      "supply_chain_analysis_b",
+      "validate_merger_feasibility",
+      "web_search_a",
+      "web_search_b"
+    ],
+    "cycle_sccs": [],
+    "ast_loop_bound_detected": true,
+    "bottleneck_count": 35,
+    "finding_codes": [
+      "SAME_MODEL_HOMOGENEITY"
+    ],
+    "finding_count": 2,
+    "sarif_results": 2
+  },
+  {
+    "repo": "PanasonicConnect/DIVE",
+    "path": "main.py",
+    "node_count": 6,
+    "edge_count": 6,
+    "cond_edges": 1,
+    "bcc_blocks": 3,
+    "max_block_size": 4,
+    "articulation_points": [
+      "answer_sub_question",
+      "refine_sub_questions",
+      "should_continue",
+      "split_question"
+    ],
+    "cycle_sccs": [
+      [
+        "answer_sub_question",
+        "refine_sub_questions",
+        "should_continue"
+      ]
+    ],
+    "ast_loop_bound_detected": true,
+    "bottleneck_count": 6,
+    "finding_codes": [
+      "UNANCHORED_CYCLE"
+    ],
+    "finding_count": 1,
+    "sarif_results": 1
+  }
+]
