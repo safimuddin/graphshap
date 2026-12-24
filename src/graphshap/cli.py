@@ -620,6 +620,61 @@ def cmd_import_claude(args: argparse.Namespace) -> int:
     return 0
 
 
+def build_docker_sandbox_cmd(
+    graphshap_args: list[str],
+    *,
+    image: str = "graphshap-sandbox",
+    workdir: str | Path | None = None,
+) -> list[str]:
+    """Build the hardened docker run command for network-isolated GraphSHAP execution."""
+    wd = str(Path(workdir).resolve()) if workdir is not None else str(Path.cwd().resolve())
+    return [
+        "docker",
+        "run",
+        "--rm",
+        "--network=none",
+        "--read-only",
+        "--tmpfs",
+        "/tmp",
+        "-v",
+        f"{wd}:/work",
+        "-w",
+        "/work",
+        image,
+        "graphshap",
+        *graphshap_args,
+    ]
+
+
+def cmd_sandbox(args: argparse.Namespace) -> int:
+    import shlex
+    import shutil
+    import subprocess
+
+    gs_args = list(args.graphshap_args)
+    if gs_args and gs_args[0] == "--":
+        gs_args = gs_args[1:]
+    if not gs_args:
+        gs_args = ["demo", "--with-pruned"]
+
+    docker_cmd = build_docker_sandbox_cmd(gs_args, image=args.image, workdir=args.workdir)
+    if args.print_cmd:
+        print(" ".join(shlex.quote(p) for p in docker_cmd))
+        return 0
+
+    if shutil.which("docker") is None:
+        print("Error: 'docker' CLI not found. Install Docker or re-run with --print-cmd.", file=sys.stderr)
+        return 1
+
+    if args.build:
+        build_cmd = ["docker", "build", "-f", args.dockerfile, "-t", args.image, "."]
+        rc = subprocess.call(build_cmd)
+        if rc != 0:
+            return rc
+
+    return subprocess.call(docker_cmd)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="graphshap",
@@ -731,6 +786,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_cc.add_argument("--workflow", help="Optional path to .claude/workflows/*.js file.")
     p_cc.add_argument("--out", help="Optional output JSON path.")
     p_cc.set_defaults(func=cmd_import_claude)
+
+    p_sb = sub.add_parser("sandbox", help="Run any graphshap command inside a network-isolated Docker container.")
+    p_sb.add_argument("--image", default="graphshap-sandbox", help="Docker image tag.")
+    p_sb.add_argument("--dockerfile", default="Dockerfile.sandbox", help="Dockerfile path when using --build.")
+    p_sb.add_argument("--workdir", default=None, help="Host directory to mount at /work (defaults to cwd).")
+    p_sb.add_argument("--build", action="store_true", help="Build the sandbox image before running.")
+    p_sb.add_argument("--print-cmd", action="store_true", help="Print the docker run command and exit without running.")
+    p_sb.add_argument("graphshap_args", nargs=argparse.REMAINDER, help="Arguments forwarded to graphshap inside the container.")
+    p_sb.set_defaults(func=cmd_sandbox)
 
     return parser
 

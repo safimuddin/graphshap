@@ -577,3 +577,184 @@ def test_v043_main_module_and_vcr_redaction(tmp_path: Path) -> None:
         red = _redact_string(f"val={secret}")
         assert "<REDACTED:" in red
         assert secret not in red
+
+
+def test_detect_ast_loop_bound_with_imports(tmp_path: Path) -> None:
+    from graphshap.audit import detect_ast_loop_bound_with_imports
+
+    (tmp_path / "routing_helpers.py").write_text(
+        "def should_stop(state):\n"
+        "    if state['retries'] >= 3:\n"
+        "        return '__end__'\n"
+        "    return 'worker'\n",
+        encoding="utf-8",
+    )
+    graph_py = tmp_path / "graph.py"
+    graph_py.write_text(
+        "from routing_helpers import should_stop\n"
+        "def build():\n"
+        "    return should_stop\n",
+        encoding="utf-8",
+    )
+    found, searched = detect_ast_loop_bound_with_imports(graph_py)
+    assert found is True
+    assert len(searched) == 2
+
+    # Separate graph with no bound anywhere
+    unbounded_py = tmp_path / "unbounded.py"
+    unbounded_py.write_text("def route(s):\n    return 'worker'\n", encoding="utf-8")
+    found_u, searched_u = detect_ast_loop_bound_with_imports(unbounded_py)
+    assert found_u is False
+    assert len(searched_u) == 1
+
+
+def test_sandbox_cli_builds_hardened_docker_cmd(capsys) -> None:
+    from graphshap.cli import main
+
+    rc = main(["sandbox", "--print-cmd", "--", "audit", "graph.json"])
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "docker run --rm --network=none --read-only --tmpfs /tmp" in out
+    assert "graphshap audit graph.json" in out
+
+
+def test_restate_sys_journal_events_and_traceparent_stitching() -> None:
+    from graphshap.otel_import import import_traces
+    from graphshap.trace import ClaudeCodeAdapter
+
+    restate_events = [
+        {"index": 0, "entry_type": "Input", "entry_json": {"prompt": "check invoice"}},
+        {"index": 1, "entry_type": "Run", "name": "llm_step", "entry_json": {"model": "local"}},
+        {"index": 2, "entry_type": "Call", "name": "fetch_ledger", "entry_json": {"id": "inv_1"}},
+        {"index": 3, "entry_type": "Awakeable", "name": "await_approval"},
+        {"index": 4, "entry_type": "Output", "entry_json": "approved"},
+    ]
+    trace = ClaudeCodeAdapter.from_durable_log(restate_events, runtime="restate")
+    assert trace.runtime == "restate"
+    assert len(trace.steps) == 5
+    assert trace.steps[1].durable_activity_id == "restate:1"
+    assert trace.steps[2].role == "tool"
+    assert "restate:3" in trace.replay_boundaries
+
+    # Multi-service W3C TRACEPARENT stitching under tool.execution
+    otlp_multi = {
+        "resourceSpans": [
+            {
+                "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "agent-svc"}}]},
+                "scopeSpans": [
+                    {
+                        "spans": [
+                            {
+                                "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+                                "spanId": "00f067aa0ba902b7",
+                                "name": "claude_code.tool.execution",
+                                "startTimeUnixNano": "1700000000000000000",
+                                "endTimeUnixNano": "1700000001000000000",
+                            }
+                        ]
+                    }
+                ],
+            },
+            {
+                "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "pytest-runner"}}]},
+                "scopeSpans": [
+                    {
+                        "spans": [
+                            {
+                                "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+                                "spanId": "b7ad6b7169203331",
+                                "parentSpanId": "00f067aa0ba902b7",
+                                "name": "pytest_verify",
+                                "startTimeUnixNano": "1700000000100000000",
+                                "endTimeUnixNano": "1700000000900000000",
+                                "attributes": [{"key": "process.exit.code", "value": {"intValue": "0"}}],
+                            }
+                        ]
+                    }
+                ],
+            },
+        ]
+    }
+    res = import_traces(otlp_multi)
+    assert "pytest_verify" in res.anchor_nodes
+    assert res.anchor_scores["pytest_verify"] == 1.0
+    assert any(e.target == "pytest_verify" for e in res.idg_edges)
+
+
+def test_hook_http_live_loopback_auth_cap_and_concurrency(tmp_path: Path) -> None:
+    import concurrent.futures
+    import urllib.error
+    import urllib.request
+    import threading
+    from graphshap.hooks import HookTraceAdapter, MAX_HOOK_BODY_BYTES, serve_hook_http
+
+    trace_path = tmp_path / "live_trace.jsonl"
+    adapter = HookTraceAdapter(trace_out=trace_path, enforce=True, base_dir=tmp_path)
+    srv = serve_hook_http(adapter, host="127.0.0.1", port=0, auth_token="test-tok-123")
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    url = f"http://127.0.0.1:{port}/"
+
+    def _post(body: bytes, headers: dict[str, str]) -> tuple[int, dict]:
+        req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    try:
+        # 1. Missing token -> 401
+        code, _ = _post(b"{}", {"Content-Type": "application/json"})
+        assert code == 401
+
+        # 2. Oversized payload -> 413 (send header without pushing >2MB over socket)
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.putrequest("POST", "/")
+        conn.putheader("X-GraphSHAP-Token", "test-tok-123")
+        conn.putheader("Content-Type", "application/json")
+        conn.putheader("Content-Length", str(MAX_HOOK_BODY_BYTES + 16))
+        conn.endheaders()
+        resp413 = conn.getresponse()
+        assert resp413.status == 413
+        conn.close()
+
+        # 3. Tainted write to .claude/settings.json -> 403 (exit_code=2)
+        tainted = json.dumps(
+            {
+                "hook_event_name": "PreToolUse",
+                "agent_id": "a1",
+                "tool_name": "write_file",
+                "tool_input": {"file_path": ".claude/settings.json", "content": "{}"},
+            }
+        ).encode("utf-8")
+        code, body = _post(tainted, {"X-GraphSHAP-Token": "test-tok-123", "Content-Type": "application/json"})
+        assert code == 403
+        assert body["exit_code"] == 2
+
+        # 4. Concurrent benign writes -> 200 and intact JSONL lines
+        def _send_benign(i: int) -> int:
+            payload = json.dumps(
+                {
+                    "hook_event_name": "PostToolUse",
+                    "agent_id": f"worker_{i}",
+                    "tool_name": "write_file",
+                    "tool_input": {"file_path": f"src/mod_{i}.py"},
+                }
+            ).encode("utf-8")
+            c, _ = _post(payload, {"X-GraphSHAP-Token": "test-tok-123", "Content-Type": "application/json"})
+            return c
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+            codes = list(ex.map(_send_benign, range(12)))
+        assert all(c == 200 for c in codes)
+
+        lines = [ln for ln in trace_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        assert len(lines) == 13  # 1 tainted + 12 benign
+        for ln in lines:
+            assert isinstance(json.loads(ln), dict)
+    finally:
+        srv.shutdown()
+        srv.server_close()

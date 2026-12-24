@@ -291,12 +291,19 @@ Preserved each repo's real nodes, edges, and conditional routing with local `Qwe
 | `Chrisolande/MedReportAI` | MIT | 7 | 42 (128) | 6,042 | 5.34s | `+0.000000` | `tools` (`+0.583`) |
 | `Pranjulchaurasiya/PIMpulse-AI` | MIT | 11 | 49 (2,048) | 4,126 | 2.30s | `+0.000000` | `confidence_and_report` (`+0.730`) |
 
+## Verified integrations
+
+- **Claude Code transcripts (`ClaudeCodeAdapter`):** Tested against 5 external Claude Code `.jsonl` files from GitHub (`tobyilee/ccmonitor`, `wibus-wee/huihua`, `Kostakurta8/roundtable`, `motif-Labs/motif`; `examples/EXTERNAL_CC_TESTS.json`), parsing 5/5 cleanly with metadata records filtered out by default (`include_metadata=False`).
+- **Durable workflow logs (`from_durable_log`):** Tested on 2 real Temporal history JSONs from GitHub (`indeedeng/iwf`: `32/32` steps; `harvard-edge/cs249r_book`: `19/19` steps) and on Restate `sys_journal_events` payloads matching the upstream `EntryType` schema in `restatedev/restate`.
+- **OpenTelemetry and W3C trace stitching (`import_trace_file`):** Tested on real OTLP exports (`BerriAI/litellm`: `3` events, `2` edges; `jaegertracing/jaeger`: `1` event; `open-telemetry/opentelemetry-proto`) and multi-service W3C `TRACEPARENT` stitching linking child verifier spans under `tool.execution` into anchor nodes.
+- **Claude Code hooks (`graphshap hook-handler --enforce`):** Tested end to end over stdin (`exit=2` on tainted `.claude/settings.json` write, `exit=0` on benign `src/app.py` edit) and live over loopback HTTP (`127.0.0.1` with `X-GraphSHAP-Token` auth, 2 MB payload cap returning `413`, and concurrent JSONL writes with file locking).
+- **Cycles vs. missing safety rails:** Cycles are normal and useful in agent graphs (ReAct loops, self-correction, retrieve and grade). Static audit findings flag missing safety rails (`UNBOUNDED_CYCLE`, `UNANCHORED_CYCLE`) rather than cycles themselves, and `detect_ast_loop_bound_with_imports()` follows simple local imports so caps in helper modules are recognized.
+
 ## Limitations
 
-- `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. For hard network isolation, use the included `Dockerfile.sandbox` (`docker run --rm --network=none ...`).
-- `ClaudeCodeAdapter` was tested against 5 external Claude Code `.jsonl` transcripts from GitHub (`tobyilee/ccmonitor`, `wibus-wee/huihua`, `Kostakurta8/roundtable`, `motif-Labs/motif`; `examples/EXTERNAL_CC_TESTS.json`), parsing 5/5 cleanly with metadata records filtered out by default (`include_metadata=False`).
-- `ClaudeCodeAdapter.from_durable_log()` was tested on 2 real Temporal history JSONs from GitHub (`indeedeng/iwf`: `32/32` steps; `harvard-edge/cs249r_book`: `19/19` steps). `import_trace_file()` was tested on 2 real OTLP exports (`BerriAI/litellm`: `3` events, `2` edges; `jaegertracing/jaeger`: `1` event). `graphshap hook-handler --enforce` was tested end to end over stdin (`exit=2` on tainted `.claude/settings.json` write, `exit=0` on benign `src/app.py` edit).
-- Full counterfactual Shapley replay was tested on runnable 4 to 20 node LangGraph topologies above (including real `FinchainAgent`). Only the external `Who_and_When` dataset is static log ingestion and baseline scoring, because those HuggingFace files are saved chat logs with no runnable graph attached. All 184 `Who_and_When` logs are failure trajectories, so false accusation rate cannot be measured on that dataset, and shared question groups appear across subsets.
+- `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. For hard network isolation, run any command through `graphshap sandbox --build -- audit graph.json` (wraps `Dockerfile.sandbox` with `--network=none --read-only --tmpfs /tmp`).
+- Full counterfactual Shapley replay was tested on runnable 4 to 22 node LangGraph topologies above (including real `FinchainAgent` and 5 MIT/Apache/BSD GitHub repos). Only the external `Who_and_When` dataset is static log ingestion and baseline scoring, because those HuggingFace files are saved chat logs with no runnable graph attached. All 184 `Who_and_When` logs are failure trajectories, so false accusation rate cannot be measured on that dataset, and shared question groups appear across subsets.
+- Live Anthropic and OpenAI prompt cache billing headers (`cache_read_input_tokens`, `cached_tokens`) require paid API credits; local MLX KV cache benchmarks are already recorded above.
 
 ## License
 

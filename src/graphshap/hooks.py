@@ -257,41 +257,37 @@ def serve_hook_http(
         print(f"GraphSHAP hook auth token (X-GraphSHAP-Token): {token}", file=sys.stderr)
 
     class _Handler(http.server.BaseHTTPRequestHandler):
+        def _send_json(self, status: int, body: bytes) -> None:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_POST(self) -> None:  # noqa: N802
             provided = self.headers.get("X-GraphSHAP-Token", "")
             if not hmac.compare_digest(provided, token):
-                self.send_response(401)
-                self.end_headers()
-                self.wfile.write(b'{"error":"unauthorized"}')
+                self._send_json(401, b'{"error":"unauthorized"}')
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
             except ValueError:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(b'{"error":"invalid_content_length"}')
+                self._send_json(400, b'{"error":"invalid_content_length"}')
                 return
             if length < 0 or length > MAX_HOOK_BODY_BYTES:
-                self.send_response(413)
-                self.end_headers()
-                self.wfile.write(b'{"error":"payload_too_large"}')
+                self._send_json(413, b'{"error":"payload_too_large"}')
                 return
             body = self.rfile.read(length).decode("utf-8", errors="replace")
             try:
                 payload = json.loads(body) if body else {}
             except json.JSONDecodeError:
-                self.send_response(400)
-                self.end_headers()
-                self.wfile.write(b'{"error":"invalid_json"}')
+                self._send_json(400, b'{"error":"invalid_json"}')
                 return
             dec = adapter.handle_event(payload)
             status = 403 if dec.exit_code == 2 else 200
             resp = json.dumps({"exit_code": dec.exit_code, "stderr": dec.stderr, "findings": dec.findings}).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(resp)))
-            self.end_headers()
-            self.wfile.write(resp)
+            self._send_json(status, resp)
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return

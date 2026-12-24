@@ -419,21 +419,51 @@ class ClaudeCodeAdapter:
         steps: list[TraceStep] = []
         replay_bounds: list[str] = []
         for idx, ev in enumerate(events):
-            etype = str(ev.get("eventType") or ev.get("type") or "activity")
+            etype = str(
+                ev.get("eventType")
+                or ev.get("entry_type")
+                or ev.get("type")
+                or "activity"
+            )
             act_id = str(
                 ev.get("activityId")
-                or ev.get("journalIndex")
-                or ev.get("scheduledEventId")
-                or idx
+                if ev.get("activityId") is not None
+                else (
+                    ev.get("journalIndex")
+                    if ev.get("journalIndex") is not None
+                    else (
+                        ev.get("index")
+                        if ev.get("index") is not None
+                        else (
+                            ev.get("scheduledEventId")
+                            if ev.get("scheduledEventId") is not None
+                            else idx
+                        )
+                    )
+                )
             )
             name = str(ev.get("name") or ev.get("activityType") or etype)
-            args = ev.get("input") if isinstance(ev.get("input"), dict) else {}
+            raw_input = ev.get("input")
+            if isinstance(raw_input, dict):
+                args = raw_input
+            elif isinstance(ev.get("entry_json"), dict):
+                args = ev["entry_json"]
+            elif isinstance(ev.get("entry_lite_json"), dict):
+                args = ev["entry_lite_json"]
+            else:
+                args = {}
             output = ev.get("output", ev.get("result", ""))
+            if output == "" and isinstance(ev.get("entry_json"), str):
+                output = ev["entry_json"]
             is_non_det = any(
                 tok in name.lower() or tok in etype.lower()
-                for tok in ("llm", "agent", "activity", "awakeable", "spawn")
+                for tok in ("llm", "agent", "activity", "awakeable", "spawn", "call", "run")
             )
-            role: NodeRole = "tool" if "activity" in etype.lower() else ("agent" if is_non_det else "verifier")
+            role: NodeRole = (
+                "tool"
+                if any(tok in etype.lower() for tok in ("activity", "call", "run"))
+                else ("agent" if is_non_det else "verifier")
+            )
             if is_non_det:
                 replay_bounds.append(f"{runtime}:{act_id}")
             steps.append(

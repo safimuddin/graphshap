@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+from pathlib import Path
 import re
 from typing import Any, Literal
 
@@ -195,6 +196,87 @@ def detect_ast_loop_bound(src: str) -> bool:
             if has_cmp and has_end:
                 return True
     return False
+
+
+def _resolve_local_imports(file_path: Path, tree: ast.AST, root_dir: Path) -> list[Path]:
+    """Resolve simple local Python imports strictly within root_dir."""
+    resolved: list[Path] = []
+    root_real = root_dir.resolve()
+
+    def _add_candidate(cand: Path) -> None:
+        try:
+            real = cand.resolve()
+        except OSError:
+            return
+        if not str(real).startswith(str(root_real) + "/") and real != root_real:
+            return
+        if real.is_file() and real.suffix == ".py" and real not in resolved:
+            resolved.append(real)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            base = file_path.parent
+            if node.level > 1:
+                for _ in range(node.level - 1):
+                    base = base.parent
+            mod_parts = node.module.split(".") if node.module else []
+            for start in ([base] if node.level > 0 else [file_path.parent, root_real]):
+                target = start.joinpath(*mod_parts) if mod_parts else start
+                _add_candidate(target.with_suffix(".py"))
+                _add_candidate(target / "__init__.py")
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    sub = target / alias.name
+                    _add_candidate(sub.with_suffix(".py"))
+                    _add_candidate(sub / "__init__.py")
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                parts = alias.name.split(".")
+                for start in (file_path.parent, root_real):
+                    target = start.joinpath(*parts)
+                    _add_candidate(target.with_suffix(".py"))
+                    _add_candidate(target / "__init__.py")
+    return resolved
+
+
+def detect_ast_loop_bound_with_imports(
+    entry_path: str | Path,
+    *,
+    max_files: int = 8,
+    max_depth: int = 2,
+    root_dir: str | Path | None = None,
+) -> tuple[bool, list[str]]:
+    """Check entry_path and up to max_files simple local imports for an AST loop bound."""
+    entry = Path(entry_path).resolve()
+    root = Path(root_dir).resolve() if root_dir is not None else entry.parent
+    visited: set[Path] = set()
+    searched: list[str] = []
+    queue: list[tuple[Path, int]] = [(entry, 0)]
+
+    while queue and len(visited) < max_files:
+        fp, depth = queue.pop(0)
+        if fp in visited or not fp.is_file():
+            continue
+        visited.add(fp)
+        searched.append(str(fp))
+        try:
+            src = fp.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if detect_ast_loop_bound(src):
+            return True, searched
+        if depth >= max_depth:
+            continue
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        for nxt in _resolve_local_imports(fp, tree, root):
+            if nxt not in visited:
+                queue.append((nxt, depth + 1))
+
+    return False, searched
 
 
 def check_test_tampering(before_src: str, after_src: str) -> list[str]:
