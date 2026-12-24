@@ -1,0 +1,350 @@
+{
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "graphs": {
+    "support_triage_16node": {
+      "graph_name": "support_triage_16node_live_mlx",
+      "node_count": 16,
+      "exact_coalitions_space": 65536,
+      "method_used": "adaptive_kernelshap",
+      "solver_status": "mgs_qr",
+      "baseline_score": 0.5,
+      "empty_score": 0.0,
+      "total_graph_runs": 143,
+      "attribution_graph_runs": 143,
+      "coalition_cache_hits": 52,
+      "node_cache_hits": 848,
+      "estimated_tokens_saved": 85864,
+      "eff_gap": 0.0,
+      "block_count": 4,
+      "articulation_points": [
+        "merge_gate",
+        "qa_gate",
+        "route_gate"
+      ],
+      "block_escalated": true,
+      "escalation_reasons": [
+        "BlockGuard: cross-block |R_eff|=0.3667 > 0.0200 -> global KernelSHAP"
+      ],
+      "wall_ms": 43279.0,
+      "attributions": [
+        {
+          "node": "stale_policy",
+          "phi": -0.3583,
+          "loo": -0.5,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 148.0
+        },
+        {
+          "node": "audit_log",
+          "phi": -0.0624,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 469.0
+        },
+        {
+          "node": "billing_check",
+          "phi": -0.0395,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 32.0
+        },
+        {
+          "node": "faq_rag",
+          "phi": -0.0331,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 39.0
+        },
+        {
+          "node": "intake",
+          "phi": -0.0295,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 41.0
+        },
+        {
+          "node": "draft_reply",
+          "phi": -0.0215,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 141.0
+        },
+        {
+          "node": "spam_forum",
+          "phi": -0.0147,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 54.0
+        },
+        {
+          "node": "refund_policy",
+          "phi": -0.0136,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 147.0
+        },
+        {
+          "node": "format_json",
+          "phi": -0.0026,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 469.0
+        },
+        {
+          "node": "account_db",
+          "phi": -0.0025,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 54.0
+        },
+        {
+          "node": "tone_fluff",
+          "phi": -0.0002,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 281.0
+        },
+        {
+          "node": "legal_check",
+          "phi": 0.0071,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 279.0
+        },
+        {
+          "node": "merge_gate",
+          "phi": 0.0555,
+          "loo": 0.1667,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 269.0
+        },
+        {
+          "node": "route_gate",
+          "phi": 0.2361,
+          "loo": 0.3333,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 129.0
+        },
+        {
+          "node": "qa_gate",
+          "phi": 0.3513,
+          "loo": 0.5,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 462.0
+        },
+        {
+          "node": "final_sender",
+          "phi": 0.428,
+          "loo": 0.5,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 624.0
+        }
+      ]
+    },
+    "research_pipeline_20node": {
+      "graph_name": "research_pipeline_20node_live_mlx",
+      "node_count": 20,
+      "exact_coalitions_space": 1048576,
+      "method_used": "adaptive_kernelshap",
+      "solver_status": "mgs_qr",
+      "baseline_score": 0.25,
+      "empty_score": 0.0,
+      "total_graph_runs": 186,
+      "attribution_graph_runs": 186,
+      "coalition_cache_hits": 61,
+      "node_cache_hits": 1418,
+      "estimated_tokens_saved": 190174,
+      "eff_gap": 0.0,
+      "block_count": 5,
+      "articulation_points": [
+        "gate_1",
+        "gate_2",
+        "gate_3",
+        "gate_4"
+      ],
+      "block_escalated": true,
+      "escalation_reasons": [
+        "BlockGuard: cross-block |R_eff|=0.5833 > 0.0200 -> global KernelSHAP"
+      ],
+      "wall_ms": 27360.8,
+      "attributions": [
+        {
+          "node": "rumor_x",
+          "phi": -0.4023,
+          "loo": -0.5,
+          "class": "harmful",
+          "role": "branch",
+          "tokens": 280.0
+        },
+        {
+          "node": "fact_b",
+          "phi": -0.1024,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 275.0
+        },
+        {
+          "node": "style_pad",
+          "phi": -0.0915,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 425.0
+        },
+        {
+          "node": "noise_wiki",
+          "phi": -0.0696,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 47.0
+        },
+        {
+          "node": "fluff_scan",
+          "phi": -0.065,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 145.0
+        },
+        {
+          "node": "ingest",
+          "phi": -0.0536,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "bottleneck",
+          "tokens": 37.0
+        },
+        {
+          "node": "fact_a",
+          "phi": -0.0278,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 274.0
+        },
+        {
+          "node": "synth_a",
+          "phi": -0.0217,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 31.0
+        },
+        {
+          "node": "synth_b",
+          "phi": -0.0183,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 426.0
+        },
+        {
+          "node": "formatter",
+          "phi": -0.0163,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 601.0
+        },
+        {
+          "node": "verifier",
+          "phi": 0.0159,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 600.0
+        },
+        {
+          "node": "sec_scan",
+          "phi": 0.0402,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 36.0
+        },
+        {
+          "node": "gate_4",
+          "phi": 0.0758,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 595.0
+        },
+        {
+          "node": "gate_3",
+          "phi": 0.0881,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 415.0
+        },
+        {
+          "node": "arxiv_rag",
+          "phi": 0.0996,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 39.0
+        },
+        {
+          "node": "gate_1",
+          "phi": 0.128,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 137.0
+        },
+        {
+          "node": "gate_2",
+          "phi": 0.1392,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 266.0
+        },
+        {
+          "node": "web_search",
+          "phi": 0.1524,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 48.0
+        },
+        {
+          "node": "perf_scan",
+          "phi": 0.1737,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 148.0
+        },
+        {
+          "node": "publisher",
+          "phi": 0.2056,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 765.0
+        }
+      ]
+    }
+  }
+}

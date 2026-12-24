@@ -132,10 +132,14 @@ Recorded in `examples/LIVE_V02_RESULTS.json` on the current `CoalitionCache` + M
 
 Recorded in `examples/LARGE_GRAPH_RESULTS.json` via `examples/run_large_graph_bench.py`:
 
-| Graph | Nodes (exact space) | Method (solver) | Runs | Cache hits | BCC blocks / APs | Wall time | Eff. gap | Top harmful culprit(s) |
-| :--- | ---: | :--- | ---: | ---: | :--- | ---: | ---: | :--- |
-| `enterprise_11node` | 11 (`2,048`) | `exact_short_circuit` (`exact`) | 39 | 10 | 1 / none | 221.8s | `+0.500000` | `style_nitpicker` (`-0.2500`), `rumor_aggregator` (`-0.1458`) |
-| `chained_12node_multiblock` | 12 (`4,096`) | `adaptive_kernelshap` (`mgs_qr`) | 136 | 45 | 3 / `gate_1`, `gate_2` | 104.4s | `+0.000000` | `noise_blog` (`-0.2391`) |
+| Graph | Nodes (exact space) | Method (solver) | Runs | Cache hits | Tokens saved | BCC blocks / APs | Wall time | Eff. gap | Top harmful culprit(s) |
+| :--- | ---: | :--- | ---: | ---: | ---: | :--- | ---: | ---: | :--- |
+| `enterprise_11node` | 11 (`2,048`) | `exact_short_circuit` (`exact`) | 39 | 10 | 0 (`use_memo=False`) | 1 / none | 221.8s | `+0.500000` | `style_nitpicker` (`-0.2500`), `rumor_aggregator` (`-0.1458`) |
+| `chained_12node_multiblock` | 12 (`4,096`) | `adaptive_kernelshap` (`mgs_qr`) | 136 | 45 | 0 (`use_memo=False`) | 3 / `gate_1`, `gate_2` | 104.4s | `+0.000000` | `noise_blog` (`-0.2391`) |
+| `support_triage_16node` | 16 (`65,536`) | `adaptive_kernelshap` (`mgs_qr`) | 143 | 52 | 85,864 (`848` memo hits) | 4 / `route_gate`, `merge_gate`, `qa_gate` | 43.3s | `+0.000000` | `stale_policy` (`-0.3583`) |
+| `research_pipeline_20node` | 20 (`1,048,576`) | `adaptive_kernelshap` (`mgs_qr`) | 186 | 61 | 190,174 (`1,418` memo hits) | 5 / `gate_1`..`gate_4` | 27.4s | `+0.000000` | `rumor_x` (`-0.4023`) |
+
+On the 16-node and 20-node live runs (`examples/LARGE_16_20_RESULTS.json`, with `use_memo=True`), GraphSHAP cut the search space by **458x** (`143` vs `65,536`) and **5,637x** (`186` vs `1,048,576`), kept `eff_gap=+0.000000` on both, saved **85.9K** and **190.2K** tokens via node memoization, and pinned `stale_policy` and `rumor_x` as the top harmful culprits. Both runs also exposed one small jitter edge case where `intake` (`phi=-0.0295`) and `ingest` (`phi=-0.0536`) slipped past the initial `phi >= 0` bottleneck guard; that check has been tightened in `shapley.py` so non-harmful bottlenecks always emit `structural_bottleneck`.
 
 On the 12-node chained graph, Tarjan decomposition detected all 3 blocks and both articulation points (`gate_1`, `gate_2`), automatically escalated (`block_esc=True`) when `noise_blog` interacted with the global forbidden-term scorer across block boundaries, reused 45 cached coalitions, finished **30x fewer runs than exact** (`136` vs `4,096`), hit `eff_gap=+0.000000`, and correctly labeled `planner`, `gate_1`, `gate_2`, and `formatter` as structural bottlenecks.
 

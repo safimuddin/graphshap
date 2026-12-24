@@ -697,7 +697,7 @@ def _classify_node(
             f"Prune or isolate: harmful under Leave-One-Out (LOO={loo:+.3f}, est phi={phi:+.3f}; "
             "increase max_replays for tighter Shapley confidence).",
         )
-    if is_structural_bottleneck and phi >= 0.0:
+    if is_structural_bottleneck:
         return (
             "structural_bottleneck",
             f"Keep for topology (structural bottleneck, phi={phi:+.3f}): safe to downgrade to a cheaper "
