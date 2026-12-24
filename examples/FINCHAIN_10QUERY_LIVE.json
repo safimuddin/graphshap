@@ -1,0 +1,67 @@
+{
+  "repo": "ZhangJinHaHaHa/FinchainAgent",
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "num_queries": 10,
+  "node_count": 6,
+  "exact_coalitions_space": 64,
+  "method_used": "adaptive_kernelshap",
+  "solver_status": "mgs_qr",
+  "baseline_score": 0.7167,
+  "empty_score": 0.0,
+  "total_graph_runs": 230,
+  "coalition_cache_hits": 14,
+  "node_cache_hits": 3059,
+  "estimated_tokens_saved": 328647,
+  "eff_gap": 0.0,
+  "wall_s": 400.8,
+  "attributions": [
+    {
+      "node": "blockchain",
+      "phi": -0.0636,
+      "loo": 0.0,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "tokens": 399.7
+    },
+    {
+      "node": "dispatcher",
+      "phi": -0.0305,
+      "loo": 0.0,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "tokens": 139.2
+    },
+    {
+      "node": "analyst_c",
+      "phi": -0.0237,
+      "loo": 0.0,
+      "class": "structural_bottleneck",
+      "role": "bottleneck",
+      "tokens": 97.3
+    },
+    {
+      "node": "analyst_b",
+      "phi": 0.1395,
+      "loo": 0.2,
+      "class": "essential",
+      "role": "bottleneck",
+      "tokens": 110.5
+    },
+    {
+      "node": "analyst_a",
+      "phi": 0.1703,
+      "loo": 0.2667,
+      "class": "essential",
+      "role": "bottleneck",
+      "tokens": 102.3
+    },
+    {
+      "node": "auditor",
+      "phi": 0.5247,
+      "loo": 0.7167,
+      "class": "essential",
+      "role": "bottleneck",
+      "tokens": 284.9
+    }
+  ]
+}

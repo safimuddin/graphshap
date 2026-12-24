@@ -12,7 +12,7 @@ Core dependencies: Pydantic v2 and the Python 3.12 standard library. No numpy, s
 
 > **What it found in the wild:**
 > - **50 repo GitHub study:** 83.3% (15/18) of 7+ node LangGraph apps decompose into Tarjan biconnected blocks of size <= 5; 66.7% (14/21) of cyclic graphs lack an explicit loop bound in the graph file; 14% have candidate parallel join races.
-> - **Live replay on real repos:** Caught zero contribution analyst branches inside `FinchainAgent`'s 5 node cycle (saving 35,632 tokens), plus 3 prunable nodes burning 603 tokens/run and a dead weight state key in `PIMpulse-AI` (37,491 tokens saved).
+> - **Live replay on real repos:** Across 10 diverse queries on `FinchainAgent` (`examples/FINCHAIN_10QUERY_LIVE.json`), `analyst_a` (`+0.1703`) and `analyst_b` (`+0.1395`) both came out essential while `analyst_c` contributed `0.0000` (`328,647` tokens saved). On `PIMpulse-AI`, it flagged 3 prunable nodes burning 603 tokens/run and a dead weight state key (`37,491` tokens saved).
 > - **Scaling:** Cut a 22 node graph (`4.19M` exact coalitions) down to 159 runs (`26,379x` reduction) with `0.000000` efficiency gap.
 
 ## Install
@@ -97,7 +97,7 @@ uv run graphshap sandbox --build -- audit graph.json               # run inside 
 | Live MLX KV cache order | `Qwen3-14B-4bit`, >3.5K shared prefix | `prefix_walk_10`: 83.0% fewer prompt eval tokens and 3.7x faster TTFT than `random_10` (97.8% / 25.8x vs `cold_10`) |
 | Live MLX v0.4.0 suite | 5 topologies, Qwen3-14B & Qwen4-35B-A3B | `vcr_merkle_ok=True`, `eff_gap=+0.00000`, Harmful F1 = 1.000 on every topology and both models |
 | Large live graphs (11 to 22 nodes) | `Qwen3-14B-4bit`, `use_memo=True` | `eff_gap=+0.000000` on all 14 runs; `mega_enterprise_22`: 159 / 4,194,304 runs (26,379x reduction) in 2.60s |
-| Real repo: `FinchainAgent` | 6 node cyclic graph, live `Qwen3-14B-4bit` | 23 / 64 runs (38.7s, 35,632 tok saved); `analyst_b` and `analyst_c` contributed 0.0000 to scored output |
+| Real repo: `FinchainAgent` | 6 node cyclic graph, 10 queries, live `Qwen3-14B-4bit` | 230 runs (3,059 memo hits, 328,647 tok saved, `eff_gap=+0.000000`); `analyst_a` (`+0.1703`) & `analyst_b` (`+0.1395`) essential, `analyst_c` `0.0000` |
 | 5 MIT/Apache/BSD GitHub repos | Live `Qwen3-14B-4bit`, local data stubs | 5/5 `eff_gap=+0.000000` in 28.2s total, saving 20,788 tokens |
 | 50 repo GitHub study | Static AST + graph theory (5 to 11 nodes) | 83.3% (15/18) of 7+ node graphs decompose into BCC blocks <= 5; 21/50 cyclic (14/21 no bound in file) |
 
