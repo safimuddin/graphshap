@@ -1,0 +1,233 @@
+{
+  "model": "mlx-community/Qwen3-14B-4bit",
+  "experiments": {
+    "PIMpulse-AI_messy_11node": {
+      "nodes": 11,
+      "baseline_score": 1.0,
+      "empty_score": 0.3,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 65,
+      "exact_space": 2048,
+      "cache_hits": 52,
+      "memo_hits": 250,
+      "tokens_saved": 37491,
+      "eff_gap": 0.0,
+      "wall_s": 57.63,
+      "attributions": [
+        {
+          "node": "taxonomy_pre",
+          "phi": -0.0492,
+          "loo": 0.0,
+          "class": "structural_bottleneck",
+          "role": "bottleneck",
+          "tokens": 61.0
+        },
+        {
+          "node": "auditor",
+          "phi": -0.0433,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 108.0
+        },
+        {
+          "node": "taxonomy_refine",
+          "phi": -0.0369,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 275.0
+        },
+        {
+          "node": "hyde",
+          "phi": -0.0315,
+          "loo": 0.0,
+          "class": "structural_bottleneck",
+          "role": "bottleneck",
+          "tokens": 101.0
+        },
+        {
+          "node": "check_grounding",
+          "phi": -0.0046,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 220.0
+        },
+        {
+          "node": "retrieve_and_fuse",
+          "phi": 0.0078,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 262.0
+        },
+        {
+          "node": "extract_attributes",
+          "phi": 0.0152,
+          "loo": 0.0,
+          "class": "prunable",
+          "role": "branch",
+          "tokens": 111.0
+        },
+        {
+          "node": "vision_describe",
+          "phi": 0.0478,
+          "loo": 0.15,
+          "class": "essential",
+          "role": "leaf",
+          "tokens": 136.0
+        },
+        {
+          "node": "reconcile_vision",
+          "phi": 0.163,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 245.0
+        },
+        {
+          "node": "grade_documents",
+          "phi": 0.1989,
+          "loo": 0.25,
+          "class": "essential",
+          "role": "branch",
+          "tokens": 232.0
+        },
+        {
+          "node": "confidence_and_report",
+          "phi": 0.4328,
+          "loo": 0.7,
+          "class": "essential",
+          "role": "leaf",
+          "tokens": 306.0
+        }
+      ],
+      "context_slices": [
+        {
+          "target": "confidence_and_report",
+          "key": "audit_note",
+          "bytes_saved": 89,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        },
+        {
+          "target": "confidence_and_report",
+          "key": "reconciled",
+          "bytes_saved": 104,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        },
+        {
+          "target": "grade_documents",
+          "key": "extracted_attrs",
+          "bytes_saved": 59,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        },
+        {
+          "target": "grade_documents",
+          "key": "retrieved_docs",
+          "bytes_saved": 559,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        },
+        {
+          "target": "reconcile_vision",
+          "key": "vision_raw_attrs",
+          "bytes_saved": 50,
+          "delta_when_removed": -0.15,
+          "verdict": "essential"
+        },
+        {
+          "target": "reconcile_vision",
+          "key": "extracted_attrs",
+          "bytes_saved": 212,
+          "delta_when_removed": -0.25,
+          "verdict": "essential"
+        }
+      ]
+    },
+    "Multi-Agent-Legal-RAG_messy_6node": {
+      "nodes": 6,
+      "baseline_score": 1.0,
+      "empty_score": 0.0,
+      "method": "adaptive_kernelshap",
+      "solver": "mgs_qr",
+      "runs": 35,
+      "exact_space": 64,
+      "cache_hits": 17,
+      "memo_hits": 162,
+      "tokens_saved": 38657,
+      "eff_gap": 0.0,
+      "wall_s": 55.37,
+      "attributions": [
+        {
+          "node": "Planner",
+          "phi": -0.1295,
+          "loo": 0.0,
+          "class": "structural_bottleneck",
+          "role": "bottleneck",
+          "tokens": 52.0
+        },
+        {
+          "node": "InputGuard",
+          "phi": -0.1154,
+          "loo": 0.0,
+          "class": "structural_bottleneck",
+          "role": "bottleneck",
+          "tokens": 32.0
+        },
+        {
+          "node": "Executor",
+          "phi": 0.0329,
+          "loo": 0.3,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 215.0
+        },
+        {
+          "node": "Writer",
+          "phi": 0.2835,
+          "loo": 1.0,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 353.0
+        },
+        {
+          "node": "Grader",
+          "phi": 0.4474,
+          "loo": 1.0,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 180.0
+        },
+        {
+          "node": "Replanner",
+          "phi": 0.481,
+          "loo": 1.0,
+          "class": "essential",
+          "role": "bottleneck",
+          "tokens": 90.0
+        }
+      ],
+      "context_slices": [
+        {
+          "target": "Replanner",
+          "key": "draft",
+          "bytes_saved": 204,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        },
+        {
+          "target": "Replanner",
+          "key": "replan_count",
+          "bytes_saved": 1,
+          "delta_when_removed": 0.0,
+          "verdict": "dead_weight"
+        }
+      ]
+    }
+  }
+}
