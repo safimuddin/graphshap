@@ -1,0 +1,119 @@
+[
+  {
+    "repo": "tobyilee/ccmonitor",
+    "path": "fixtures/compaction.jsonl",
+    "jsonl_lines": 30,
+    "steps_parsed": 30,
+    "compact_barriers": 4,
+    "subagent_links": 0,
+    "unique_nodes": [
+      "CONTEXT_COMPACTION_15",
+      "CONTEXT_COMPACTION_16",
+      "CONTEXT_COMPACTION_24",
+      "CONTEXT_COMPACTION_25",
+      "atis-latch_11",
+      "atis-latch_12",
+      "atis-latch_21",
+      "attachment_20",
+      "attachment_29",
+      "attachment_3",
+      "bridge-session_14",
+      "bridge-session_23",
+      "bridge-session_6",
+      "file-history-snapshot_10",
+      "last-prompt_0",
+      "mode_1",
+      "permission-mode_2",
+      "pr-link_13",
+      "pr-link_22",
+      "queue-operation_8",
+      "queue-operation_9",
+      "system_4",
+      "system_5",
+      "system_7",
+      "user_17",
+      "user_18",
+      "user_19",
+      "user_26",
+      "user_27",
+      "user_28"
+    ],
+    "security_findings": 0,
+    "governance_findings": 0,
+    "sarif_results": 0,
+    "status": "ok"
+  },
+  {
+    "repo": "tobyilee/ccmonitor",
+    "path": "fixtures/cost.jsonl",
+    "jsonl_lines": 4,
+    "steps_parsed": 3,
+    "compact_barriers": 0,
+    "subagent_links": 0,
+    "unique_nodes": [
+      "Bash:toolu_01",
+      "cost-state_1",
+      "cost-state_2"
+    ],
+    "security_findings": 0,
+    "governance_findings": 0,
+    "sarif_results": 0,
+    "status": "ok"
+  },
+  {
+    "repo": "wibus-wee/huihua",
+    "path": "fixtures/claude/tool-failure.jsonl",
+    "jsonl_lines": 3,
+    "steps_parsed": 3,
+    "compact_barriers": 0,
+    "subagent_links": 0,
+    "unique_nodes": [
+      "Bash:call-1",
+      "user_0",
+      "user_2"
+    ],
+    "security_findings": 0,
+    "governance_findings": 0,
+    "sarif_results": 0,
+    "status": "ok"
+  },
+  {
+    "repo": "Kostakurta8/roundtable",
+    "path": "fixtures/main-session.jsonl",
+    "jsonl_lines": 5,
+    "steps_parsed": 5,
+    "compact_barriers": 0,
+    "subagent_links": 0,
+    "unique_nodes": [
+      "Grep:tu1",
+      "Task:tu2",
+      "file-history-snapshot_4",
+      "user_0",
+      "user_2"
+    ],
+    "security_findings": 0,
+    "governance_findings": 0,
+    "sarif_results": 0,
+    "status": "ok"
+  },
+  {
+    "repo": "motif-Labs/motif",
+    "path": "fixtures/claude-code/tools.jsonl",
+    "jsonl_lines": 6,
+    "steps_parsed": 6,
+    "compact_barriers": 0,
+    "subagent_links": 0,
+    "unique_nodes": [
+      "Edit:toolu_00",
+      "assistant_4",
+      "attachment_1",
+      "last-prompt_5",
+      "user_0",
+      "user_3"
+    ],
+    "security_findings": 0,
+    "governance_findings": 0,
+    "sarif_results": 0,
+    "status": "ok"
+  }
+]

@@ -190,7 +190,7 @@ Ran `ZhangJinHaHaHa/FinchainAgent`'s 6-node cyclic graph live on `mlx-community/
 ## Limitations
 
 - `SideEffectGuard` hooks Python's `socket.connect` as a CI tripwire. It is not an OS sandbox and will not catch native C libraries or subprocesses. Use Docker `--network=none` or PatchGraph for real isolation.
-- `ClaudeCodeAdapter`, `HookTraceAdapter`, Temporal/Restate, and W3C `TRACEPARENT` stitching are tested against fixtures so far because no real `~/.claude/projects/*.jsonl` session was on the dev machine.
+- `ClaudeCodeAdapter` was tested against 5 third party Claude Code `.jsonl` transcripts pulled from GitHub (`tobyilee/ccmonitor`, `wibus-wee/huihua`, `Kostakurta8/roundtable`, `motif-Labs/motif`; `examples/EXTERNAL_CC_TESTS.json`), parsing 5/5 cleanly including 4 compaction barriers and `Bash`/`Edit`/`Grep`/`Task` tool calls. Non-execution metadata rows (`file-history-snapshot`, `cost-state`, `last-prompt`, `atis-latch`) are currently kept as steps. `HookTraceAdapter`, Temporal/Restate, and W3C `TRACEPARENT` stitching are still tested against our own fixtures.
 - Full counterfactual Shapley replay was tested on our runnable 4 to 12 node LangGraph topologies above. Only the external `Who_and_When` dataset is static log ingestion and baseline scoring, because those HuggingFace files are saved chat logs with no runnable graph attached.
 - Core `graphshap` uses lazy imports in `__init__.py`, so importing `security`, `governance`, `audit`, `hooks`, `trace`, `idg`, or `otel_import` never loads `langgraph` (verified in a clean subprocess test).
 
