@@ -3,13 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import http.server
 import json
+import secrets
 import sys
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+try:
+    import fcntl as _fcntl  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover - non-POSIX fallback
+    _fcntl = None
+
+MAX_HOOK_BODY_BYTES = 2_097_152
 
 from graphshap.security import (
     DEFAULT_CODING_AGENT_POLICIES,
@@ -88,9 +97,17 @@ class HookTraceAdapter:
 
     def _append_trace(self, record: dict[str, Any]) -> None:
         self.trace_out.parent.mkdir(parents=True, exist_ok=True)
+        line = json.dumps(record, default=str, ensure_ascii=False) + "\n"
         with self._lock:
             with self.trace_out.open("a", encoding="utf-8") as fh:
-                fh.write(json.dumps(record, default=str, ensure_ascii=False) + "\n")
+                if _fcntl is not None:
+                    _fcntl.flock(fh.fileno(), _fcntl.LOCK_EX)
+                try:
+                    fh.write(line)
+                    fh.flush()
+                finally:
+                    if _fcntl is not None:
+                        _fcntl.flock(fh.fileno(), _fcntl.LOCK_UN)
 
     def handle_event(
         self,
@@ -230,12 +247,35 @@ def serve_hook_http(
     *,
     host: str = "127.0.0.1",
     port: int = 8765,
+    auth_token: str | None = None,
 ) -> http.server.ThreadingHTTPServer:
-    """Create a lightweight stdlib HTTP receiver for Claude Code HTTP hooks."""
+    """Create a loopback-only HTTP receiver with bearer token auth and body-size cap."""
+    if host != "127.0.0.1":
+        raise ValueError(f"serve_hook_http must bind strictly to '127.0.0.1', got {host!r}")
+    token = auth_token or secrets.token_urlsafe(24)
+    if auth_token is None:
+        print(f"GraphSHAP hook auth token (X-GraphSHAP-Token): {token}", file=sys.stderr)
 
     class _Handler(http.server.BaseHTTPRequestHandler):
         def do_POST(self) -> None:  # noqa: N802
-            length = int(self.headers.get("Content-Length", "0"))
+            provided = self.headers.get("X-GraphSHAP-Token", "")
+            if not hmac.compare_digest(provided, token):
+                self.send_response(401)
+                self.end_headers()
+                self.wfile.write(b'{"error":"unauthorized"}')
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_response(400)
+                self.end_headers()
+                self.wfile.write(b'{"error":"invalid_content_length"}')
+                return
+            if length < 0 or length > MAX_HOOK_BODY_BYTES:
+                self.send_response(413)
+                self.end_headers()
+                self.wfile.write(b'{"error":"payload_too_large"}')
+                return
             body = self.rfile.read(length).decode("utf-8", errors="replace")
             try:
                 payload = json.loads(body) if body else {}
@@ -256,4 +296,6 @@ def serve_hook_http(
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return
 
-    return http.server.ThreadingHTTPServer((host, port), _Handler)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), _Handler)
+    server.auth_token = token  # type: ignore[attr-defined]
+    return server

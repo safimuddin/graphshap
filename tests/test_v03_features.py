@@ -413,6 +413,52 @@ def test_adaptive_short_circuit_and_null_early_stop() -> None:
     assert abs(rep_or.stats.global_efficiency_gap) < 1e-6
 
 
+def test_v043_wls_approx_se_and_import_traces_single_file(tmp_path: Path) -> None:
+    """Verify solve_substituted_wls_with_se returns non-zero SE on noisy overdetermined WLS, and import_traces accepts a file path."""
+    from graphshap._math import solve_substituted_wls_with_se
+    from graphshap.otel_import import import_traces
+
+    # N=4, 10 interior coalitions with non-zero residual -> positive approx_se
+    masks = [1, 2, 4, 8, 3, 5, 6, 9, 10, 12]
+    vals = [0.1, 0.3, 0.2, 0.4, 0.7, 0.2, 0.6, 0.4, 0.8, 0.5]
+    weights = [1.0] * len(masks)
+    phi, se, status = solve_substituted_wls_with_se(masks, vals, weights, 4, delta=1.0)
+    assert status == "mgs_qr"
+    assert abs(sum(phi) - 1.0) < 1e-10
+    assert len(se) == 4
+    assert all(s > 0.0 for s in se)
+
+    # Single OTLP JSON file path accepted directly by import_traces()
+    otlp_path = tmp_path / "span.json"
+    otlp_path.write_text(
+        json.dumps(
+            {
+                "resourceSpans": [
+                    {
+                        "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "demo"}}]},
+                        "scopeSpans": [
+                            {
+                                "spans": [
+                                    {
+                                        "traceId": "0123456789abcdef0123456789abcdef",
+                                        "spanId": "0123456789abcdef",
+                                        "name": "llm_call",
+                                        "startTimeUnixNano": "1000",
+                                        "endTimeUnixNano": "2000",
+                                    }
+                                ]
+                            }
+                        ],
+                    }
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+    res = import_traces(otlp_path)
+    assert len(res.trace_events) == 1
+
+
 # ---------------------------------------------------------------------------
 # Track 3: OTel/Langfuse/LangSmith Quirks, Public Loaders & Sticky PR CI
 # ---------------------------------------------------------------------------

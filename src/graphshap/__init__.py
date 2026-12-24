@@ -12,6 +12,7 @@ if TYPE_CHECKING:
         GraphGovernanceSpec,
         audit_graph_governance,
         check_test_tampering,
+        detect_ast_loop_bound,
         findings_to_sarif,
         infer_model_family,
         scrub_verifier_context,
@@ -99,6 +100,7 @@ if TYPE_CHECKING:
         compute_causal_taint_shapley,
         fuzzy_survive,
         infer_secret_taint,
+        validate_shell_command_policy,
         validate_tool_call_policy,
     )
     from graphshap.server import create_app
@@ -144,6 +146,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "GraphGovernanceSpec": ("graphshap.audit", "GraphGovernanceSpec"),
     "audit_graph_governance": ("graphshap.audit", "audit_graph_governance"),
     "check_test_tampering": ("graphshap.audit", "check_test_tampering"),
+    "detect_ast_loop_bound": ("graphshap.audit", "detect_ast_loop_bound"),
     "findings_to_sarif": ("graphshap.audit", "findings_to_sarif"),
     "infer_model_family": ("graphshap.audit", "infer_model_family"),
     "scrub_verifier_context": ("graphshap.audit", "scrub_verifier_context"),
@@ -232,6 +235,7 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "compute_causal_taint_shapley": ("graphshap.security", "compute_causal_taint_shapley"),
     "fuzzy_survive": ("graphshap.security", "fuzzy_survive"),
     "infer_secret_taint": ("graphshap.security", "infer_secret_taint"),
+    "validate_shell_command_policy": ("graphshap.security", "validate_shell_command_policy"),
     "validate_tool_call_policy": ("graphshap.security", "validate_tool_call_policy"),
     # server
     "create_app": ("graphshap.server", "create_app"),

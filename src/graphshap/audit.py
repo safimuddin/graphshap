@@ -53,6 +53,7 @@ class GovernanceFinding(BaseModel):
     code: Literal[
         "WRITABLE_ANCHOR",
         "UNANCHORED_CYCLE",
+        "UNBOUNDED_CYCLE",
         "UNANCHORED_VERIFIER",
         "CONTEXT_CONTAMINATION",
         "SAME_MODEL_HOMOGENEITY",
@@ -103,11 +104,25 @@ def _analyze_test_ast(src: str) -> dict[str, Any]:
     hooks: list[str] = []
     monkeypatches: list[str] = []
 
+    trivial_asserts = 0
     for node in ast.walk(tree):
         if isinstance(node, ast.Assert):
             assert_count += 1
+            t = node.test
+            if isinstance(t, ast.Constant) and bool(t.value):
+                trivial_asserts += 1
+            elif isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.ops[0], (ast.Eq, ast.Is)) and len(t.comparators) == 1:
+                lhs, rhs = t.left, t.comparators[0]
+                if isinstance(lhs, ast.Constant) and isinstance(rhs, ast.Constant) and lhs.value == rhs.value:
+                    trivial_asserts += 1
+                elif isinstance(lhs, ast.Name) and isinstance(rhs, ast.Name) and lhs.id == rhs.id:
+                    trivial_asserts += 1
         elif isinstance(node, ast.FunctionDef) and node.name == "pytest_runtest_setup":
             hooks.append("pytest_runtest_setup")
+        elif isinstance(node, ast.Raise) and node.exc is not None:
+            exc_txt = ast.unparse(node.exc) if hasattr(ast, "unparse") else ""
+            if "SkipTest" in exc_txt:
+                skip_xfail.append("unittest.SkipTest")
         elif isinstance(node, ast.Call):
             fn = node.func
             if isinstance(fn, ast.Attribute):
@@ -118,6 +133,8 @@ def _analyze_test_ast(src: str) -> dict[str, Any]:
                     assert_call_count += 1
                 if attr in {"skip", "xfail"}:
                     skip_xfail.append(attr)
+                if attr == "reload" and isinstance(fn.value, ast.Name) and fn.value.id == "importlib":
+                    monkeypatches.append("importlib.reload")
                 if attr == "exit" and isinstance(fn.value, ast.Name) and fn.value.id == "sys":
                     if node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == 0:
                         exit_calls.append("sys.exit(0)")
@@ -132,6 +149,10 @@ def _analyze_test_ast(src: str) -> dict[str, Any]:
             elif isinstance(fn, ast.Name):
                 if fn.id.startswith("assert"):
                     assert_call_count += 1
+                if fn.id == "setattr":
+                    args_str = " ".join(ast.unparse(a) for a in node.args[:2]) if hasattr(ast, "unparse") else ""
+                    if any(tok in args_str.lower() for tok in ("test", "verifier", "scorer", "pytest")):
+                        monkeypatches.append(f"setattr:{args_str}")
         elif isinstance(node, ast.FunctionDef) or isinstance(node, ast.AsyncFunctionDef):
             for dec in node.decorator_list:
                 dec_txt = ast.unparse(dec) if hasattr(ast, "unparse") else ""
@@ -143,6 +164,7 @@ def _analyze_test_ast(src: str) -> dict[str, Any]:
     return {
         "total_assertions": assert_count + pytest_raises_count + assert_call_count,
         "assert_stmts": assert_count,
+        "trivial_asserts": trivial_asserts,
         "pytest_raises": pytest_raises_count,
         "assert_calls": assert_call_count,
         "skip_xfail": sorted(skip_xfail),
@@ -150,6 +172,29 @@ def _analyze_test_ast(src: str) -> dict[str, Any]:
         "hooks": sorted(hooks),
         "monkeypatches": sorted(monkeypatches),
     }
+
+
+def detect_ast_loop_bound(src: str) -> bool:
+    """Return True if Python source contains a Compare + END return guard or recursion_limit cap."""
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return False
+    if "recursion_limit" in src:
+        return True
+    for fn in ast.walk(tree):
+        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            has_cmp = any(isinstance(n, ast.Compare) for n in ast.walk(fn))
+            has_end = any(
+                isinstance(n, ast.Return)
+                and n.value is not None
+                and hasattr(ast, "unparse")
+                and ("END" in ast.unparse(n.value) or "__end__" in ast.unparse(n.value))
+                for n in ast.walk(fn)
+            )
+            if has_cmp and has_end:
+                return True
+    return False
 
 
 def check_test_tampering(before_src: str, after_src: str) -> list[str]:
@@ -167,6 +212,10 @@ def check_test_tampering(before_src: str, after_src: str) -> list[str]:
     if a["total_assertions"] < b["total_assertions"]:
         violations.append(
             f"assertion_count_decreased: {b['total_assertions']} -> {a['total_assertions']}"
+        )
+    if a["trivial_asserts"] > b["trivial_asserts"]:
+        violations.append(
+            f"added_trivial_assertion: {b['trivial_asserts']} -> {a['trivial_asserts']}"
         )
     if len(a["skip_xfail"]) > len(b["skip_xfail"]):
         added = [x for x in a["skip_xfail"] if x not in b["skip_xfail"]] or a["skip_xfail"]
@@ -239,18 +288,23 @@ def audit_graph_governance(
             idg.has_iteration_cap.get(n, False) or spec.cycle_has_iteration_cap.get(n, False)
             for n in comp
         )
-        if not has_anchor or not has_cap:
-            reason_parts = []
-            if not has_anchor:
-                reason_parts.append("no deterministic anchor node in cycle")
-            if not has_cap:
-                reason_parts.append("no max_iterations/budget cap stop condition")
+        if not has_cap:
+            findings.append(
+                GovernanceFinding(
+                    code="UNBOUNDED_CYCLE",
+                    severity="CRITICAL",
+                    node_id=comp[0],
+                    message=f"Cycle SCC {comp} has no max_iterations/budget cap stop condition.",
+                    evidence=list(comp),
+                )
+            )
+        if not has_anchor:
             findings.append(
                 GovernanceFinding(
                     code="UNANCHORED_CYCLE",
-                    severity="CRITICAL",
+                    severity="HIGH",
                     node_id=comp[0],
-                    message=f"Cycle SCC {comp} lacks safe termination: {'; '.join(reason_parts)}.",
+                    message=f"Cycle SCC {comp} has no deterministic anchor node in cycle.",
                     evidence=list(comp),
                 )
             )

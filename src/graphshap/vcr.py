@@ -103,7 +103,13 @@ _SECRET_KEYS = frozenset(
 )
 
 _SECRET_VALUE_RE = re.compile(
-    r"(?:Bearer\s+[A-Za-z0-9._\-]{12,}|sk-[A-Za-z0-9_\-]{12,}|ghp_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16})"
+    r"(?:-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"
+    r"|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"
+    r"|sk_(?:live|test)_[A-Za-z0-9]+"
+    r"|Bearer\s+[A-Za-z0-9._\-]{12,}"
+    r"|sk-[A-Za-z0-9_\-]{12,}"
+    r"|ghp_[A-Za-z0-9]{16,}"
+    r"|AKIA[0-9A-Z]{16})"
 )
 _ISO_TS_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})\b")
 _MEM_ADDR_RE = re.compile(r"0x[0-9a-fA-F]{6,}")

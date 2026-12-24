@@ -101,21 +101,21 @@ def cholesky_solve(a_mat: list[list[float]], rhs: list[float]) -> list[float] | 
     return x
 
 
-def mgs_qr_solve(
+def _mgs_qr_core(
     a_mat: list[list[float]],
     b_vec: list[float],
     *,
     singularity_tol: float = 1e-10,
-) -> tuple[list[float] | None, str]:
-    """Solve overdetermined least squares min ||A x - b||_2 via Modified Gram-Schmidt QR."""
+) -> tuple[list[float] | None, list[float], str]:
+    """Solve overdetermined least squares min ||A x - b||_2 via MGS QR and return (x, approx_se, status)."""
     m = len(a_mat)
     if m == 0:
-        return None, "underdetermined:rows=0"
+        return None, [], "underdetermined:rows=0"
     p = len(a_mat[0])
     if p == 0:
-        return [], "mgs_qr"
+        return [], [], "mgs_qr"
     if m < p:
-        return None, f"underdetermined:rows={m}<cols={p}"
+        return None, [0.0] * p, f"underdetermined:rows={m}<cols={p}"
 
     cols = [[a_mat[i][j] for i in range(m)] for j in range(p)]
     max_col_norm = max((math.sqrt(math.fsum(x * x for x in c)) for c in cols), default=0.0)
@@ -133,7 +133,7 @@ def mgs_qr_solve(
                 v[row] -= rij * qi[row]
         norm_v = math.sqrt(math.fsum(x * x for x in v))
         if norm_v <= tol:
-            return None, f"singular:col={j}"
+            return None, [0.0] * p, f"singular:col={j}"
         r_mat[j][j] = norm_v
         q_cols.append([x / norm_v for x in v])
 
@@ -142,10 +142,39 @@ def mgs_qr_solve(
     for j in range(p - 1, -1, -1):
         s = math.fsum(r_mat[j][k] * x[k] for k in range(j + 1, p))
         x[j] = (y[j] - s) / r_mat[j][j]
-    return x, "mgs_qr"
+
+    # Backward substitution for R_inv (upper triangular) to compute WLS approx_se
+    r_inv = [[0.0] * p for _ in range(p)]
+    for col in range(p):
+        for i in range(col, -1, -1):
+            rhs = 1.0 if i == col else 0.0
+            s = math.fsum(r_mat[i][k] * r_inv[k][col] for k in range(i + 1, p))
+            r_inv[i][col] = (rhs - s) / r_mat[i][i]
+
+    rss = math.fsum(
+        (b_vec[row] - math.fsum(a_mat[row][j] * x[j] for j in range(p))) ** 2
+        for row in range(m)
+    )
+    sigma_reg = math.sqrt(max(0.0, rss) / max(1, m - p))
+    approx_se = [
+        sigma_reg * math.sqrt(math.fsum(r_inv[j][k] ** 2 for k in range(p)))
+        for j in range(p)
+    ]
+    return x, approx_se, "mgs_qr"
 
 
-def solve_substituted_wls(
+def mgs_qr_solve(
+    a_mat: list[list[float]],
+    b_vec: list[float],
+    *,
+    singularity_tol: float = 1e-10,
+) -> tuple[list[float] | None, str]:
+    """Solve overdetermined least squares min ||A x - b||_2 via Modified Gram-Schmidt QR."""
+    x, _se, status = _mgs_qr_core(a_mat, b_vec, singularity_tol=singularity_tol)
+    return x, status
+
+
+def solve_substituted_wls_with_se(
     masks: Sequence[int],
     values: Sequence[float],
     weights: Sequence[float],
@@ -153,12 +182,12 @@ def solve_substituted_wls(
     delta: float,
     *,
     v_empty: float = 0.0,
-) -> tuple[list[float], str]:
-    """Eliminate Big-M by exact substitution phi_0 = delta - sum_{j=1}^{N-1} phi_j + MGS QR."""
+) -> tuple[list[float], list[float], str]:
+    """Eliminate Big-M by exact substitution phi_0 = delta - sum_{j=1}^{N-1} phi_j + MGS QR with approx_se."""
     if n_players <= 0:
-        return [], "mgs_qr"
+        return [], [], "mgs_qr"
     if n_players == 1:
-        return [float(delta)], "mgs_qr"
+        return [float(delta)], [0.0], "mgs_qr"
 
     p = n_players - 1
     weighted_x: list[list[float]] = []
@@ -175,10 +204,11 @@ def solve_substituted_wls(
         weighted_x.append(row)
         weighted_y.append(rhs)
 
-    sol_rest, status = mgs_qr_solve(weighted_x, weighted_y)
+    sol_rest, se_rest, status = _mgs_qr_core(weighted_x, weighted_y)
     if sol_rest is not None:
         phi0 = delta - math.fsum(sol_rest)
-        return [phi0, *sol_rest], status
+        se0 = math.sqrt(math.fsum(s * s for s in se_rest))
+        return [phi0, *sol_rest], [se0, *se_rest], status
 
     g_mat = [[0.0] * p for _ in range(p)]
     rhs_vec = [0.0] * p
@@ -197,8 +227,31 @@ def solve_substituted_wls(
         sol_lm = cholesky_solve(reg, rhs_vec)
         if sol_lm is not None:
             phi0 = delta - math.fsum(sol_lm)
-            return [phi0, *sol_lm], f"ridge_lm:{lam:.2e}"
+            rss = math.fsum(
+                (weighted_y[r] - math.fsum(weighted_x[r][j] * sol_lm[j] for j in range(p))) ** 2
+                for r in range(len(weighted_x))
+            )
+            sigma_reg = math.sqrt(max(0.0, rss) / max(1, len(weighted_x) - p))
+            se_lm = [sigma_reg / math.sqrt(max(1e-12, reg[j][j])) for j in range(p)]
+            se0 = math.sqrt(math.fsum(s * s for s in se_lm))
+            return [phi0, *sol_lm], [se0, *se_lm], f"ridge_lm:{lam:.2e}"
         mult *= 10.0
 
     eq = delta / n_players
-    return [eq] * n_players, "ridge_lm:fallback_equal"
+    return [eq] * n_players, [0.0] * n_players, "ridge_lm:fallback_equal"
+
+
+def solve_substituted_wls(
+    masks: Sequence[int],
+    values: Sequence[float],
+    weights: Sequence[float],
+    n_players: int,
+    delta: float,
+    *,
+    v_empty: float = 0.0,
+) -> tuple[list[float], str]:
+    """Eliminate Big-M by exact substitution phi_0 = delta - sum_{j=1}^{N-1} phi_j + MGS QR."""
+    phi, _se, status = solve_substituted_wls_with_se(
+        masks, values, weights, n_players, delta, v_empty=v_empty
+    )
+    return phi, status

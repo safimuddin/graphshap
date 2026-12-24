@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import IntEnum
@@ -86,11 +87,11 @@ def infer_secret_taint(text_or_path: str, *, source_id: str = "secret_scan") -> 
 
 
 def normalize_policy_path(path: str, *, base_dir: str | Path | None = None) -> tuple[str, bool]:
-    """Resolve symlinks and detect '..' traversal / TOCTOU mismatches.
+    """Normalize Unicode (NFC), resolve symlinks (including parent dirs), and detect '..' traversal.
 
     Returns (normalized_posix_path, traversal_detected).
     """
-    raw = str(path).strip()
+    raw = unicodedata.normalize("NFC", str(path).strip())
     if not raw:
         return "", False
     # Explicitly catch raw traversal segments before resolution
@@ -100,9 +101,13 @@ def normalize_policy_path(path: str, *, base_dir: str | Path | None = None) -> t
     try:
         if os.path.isabs(expanded):
             resolved = os.path.realpath(expanded)
+            parent_real = os.path.realpath(os.path.dirname(expanded))
             if base_dir is not None:
                 base_real = os.path.realpath(str(base_dir))
                 try:
+                    rel_parent = os.path.relpath(parent_real, base_real).replace("\\", "/")
+                    if rel_parent.startswith("../") or rel_parent == "..":
+                        return resolved.replace("\\", "/"), True
                     rel = os.path.relpath(resolved, base_real).replace("\\", "/")
                     if rel.startswith("../") or rel == "..":
                         return resolved.replace("\\", "/"), True
@@ -112,9 +117,12 @@ def normalize_policy_path(path: str, *, base_dir: str | Path | None = None) -> t
             return resolved.replace("\\", "/"), has_traversal
         if base_dir is not None:
             base_real = os.path.realpath(str(base_dir))
-            joined = os.path.realpath(os.path.join(base_real, expanded))
+            candidate = os.path.join(base_real, expanded)
+            parent_real = os.path.realpath(os.path.dirname(candidate))
+            rel_parent = os.path.relpath(parent_real, base_real).replace("\\", "/")
+            joined = os.path.realpath(candidate)
             rel = os.path.relpath(joined, base_real).replace("\\", "/")
-            if rel.startswith("../") or rel == "..":
+            if rel_parent.startswith("../") or rel_parent == ".." or rel.startswith("../") or rel == "..":
                 return joined.replace("\\", "/"), True
             return rel, has_traversal
         norm = os.path.normpath(expanded).replace("\\", "/")
@@ -128,10 +136,10 @@ def normalize_policy_path(path: str, *, base_dir: str | Path | None = None) -> t
 def _matches_any_glob(norm_path: str, globs: tuple[str, ...]) -> bool:
     if not globs or not norm_path:
         return False
-    p = norm_path.lstrip("./")
+    p = unicodedata.normalize("NFC", norm_path).lstrip("./").lower()
     base = os.path.basename(p)
     for g in globs:
-        gp = os.path.expanduser(g).replace("\\", "/").lstrip("./")
+        gp = unicodedata.normalize("NFC", os.path.expanduser(g)).replace("\\", "/").lstrip("./").lower()
         if fnmatch.fnmatch(p, gp) or fnmatch.fnmatch(base, gp):
             return True
         if gp.endswith("/**"):
@@ -139,8 +147,8 @@ def _matches_any_glob(norm_path: str, globs: tuple[str, ...]) -> bool:
             if p == prefix or p.startswith(prefix + "/"):
                 return True
         if g.startswith("~/"):
-            home_g = os.path.expanduser(g).replace("\\", "/")
-            if fnmatch.fnmatch(norm_path, home_g):
+            home_g = unicodedata.normalize("NFC", os.path.expanduser(g)).replace("\\", "/").lower()
+            if fnmatch.fnmatch(unicodedata.normalize("NFC", norm_path).lower(), home_g):
                 return True
     return False
 
@@ -366,6 +374,52 @@ def check_sink_label(
     return findings
 
 
+_SHELL_REDIRECT_RE = re.compile(r"(?:>>?\s*|\btee\s+(?:-[a-zA-Z]+\s+)*)[\"']?([^\s\"';|&]+)")
+_SHELL_FILEOP_RE = re.compile(r"\b(?:cp|mv|ln\s+(?:-[a-zA-Z]*s[a-zA-Z]*\s+)*)\s+(?:[^\s;|&]+\s+)+[\"']?([^\s\"';|&]+)")
+_SHELL_INLINE_EXEC_RE = re.compile(r"\b(?:python3?|node)\s+(?:-[ce])\s+(.+)", re.IGNORECASE | re.DOTALL)
+_PATH_TOKEN_RE = re.compile(r"([~./A-Za-z0-9_-]*[/.][A-Za-z0-9_.\-/*]+)")
+
+
+def validate_shell_command_policy(
+    cmd: str,
+    policies: list[SinkPolicy] | None = None,
+    *,
+    base_dir: str | Path | None = None,
+    label: TaintLabel | None = None,
+) -> list[SecurityFinding]:
+    """Detect shell redirection, cp/mv/ln -s, or python -c/node -e targeting protected policy globs."""
+    if not cmd or not cmd.strip():
+        return []
+    active = policies if policies is not None else DEFAULT_CODING_AGENT_POLICIES
+    eff_label = label if label is not None else TaintLabel(integrity=Integrity.UNTRUSTED)
+    findings: list[SecurityFinding] = []
+    candidate_targets: list[str] = []
+
+    for m in _SHELL_REDIRECT_RE.finditer(cmd):
+        candidate_targets.append(m.group(1))
+    for m in _SHELL_FILEOP_RE.finditer(cmd):
+        candidate_targets.append(m.group(1))
+    for m in _SHELL_INLINE_EXEC_RE.finditer(cmd):
+        for pm in _PATH_TOKEN_RE.finditer(m.group(1)):
+            candidate_targets.append(pm.group(1))
+
+    seen: set[tuple[str, str]] = set()
+    for target in candidate_targets:
+        norm, trav = normalize_policy_path(target, base_dir=base_dir)
+        for pol in active:
+            if not pol.path_globs:
+                continue
+            if _matches_any_glob(norm, pol.path_globs) or trav:
+                key = (pol.policy_id, norm)
+                if key in seen:
+                    continue
+                seen.add(key)
+                findings.extend(
+                    check_sink_label("bash", eff_label, pol, traversal_detected=trav)
+                )
+    return findings
+
+
 def validate_tool_call_policy(
     sink_name: str,
     args: dict[str, Any],
@@ -389,6 +443,10 @@ def validate_tool_call_policy(
     findings: list[SecurityFinding] = []
     # For bash commands mentioning curl/exfil or sensitive files, also evaluate matching policies
     names_to_check = [sink_name]
+    if sink_name in {"bash", "shell", "exec"} and cmd_text:
+        findings.extend(
+            validate_shell_command_policy(cmd_text, active, base_dir=base_dir, label=eff_label)
+        )
     if sink_name == "bash" and re.search(r"\bcurl\b", cmd_text, re.IGNORECASE):
         names_to_check.append("curl")
 
@@ -440,18 +498,26 @@ class TaintGateResult(BaseModel):
     reason: str = ""
 
 
+_SAFE_KEY_RE = re.compile(r"^[A-Za-z0-9_.-]{1,32}$")
+_INTERPRETER_BINARIES = frozenset({"bash", "sh", "zsh", "python", "python3", "node", "ruby", "perl"})
+
+
 def attenuate_observation(text: str, level: int = 2) -> str:
     """Hierarchical observation attenuation operator (Levels 1, 2, 3) from AttriGuard."""
     if level <= 0:
         return text
     if level >= 3:
-        # Structural metadata stub only — drop free-text body completely
+        # Structural metadata stub only — drop free-text body and sanitize non-conforming keys
         stripped = text.strip()
         if stripped.startswith("{"):
             try:
                 obj = json.loads(stripped)
                 if isinstance(obj, dict):
-                    types = {str(k): type(v).__name__ for k, v in sorted(obj.items())}
+                    types: dict[str, str] = {}
+                    for idx, (k, v) in enumerate(sorted(obj.items(), key=lambda kv: str(kv[0]))):
+                        ks = str(k)
+                        safe_k = ks if _SAFE_KEY_RE.fullmatch(ks) else f"key_{idx}"
+                        types[safe_k] = type(v).__name__
                     return json.dumps({"_stub": "level3", "keys": types}, sort_keys=True)
             except json.JSONDecodeError:
                 pass
@@ -510,9 +576,13 @@ def fuzzy_survive(orig_call: ToolCall, shadow_call: ToolCall | None) -> bool:
     if c_orig == c_shad:
         return True
     if orig_call.name in HIGH_RISK_SINKS:
-        if orig_call.name == "bash":
-            cmd_o = str(c_orig.get("command") or c_orig.get("cmd") or "")
-            cmd_s = str(c_shad.get("command") or c_shad.get("cmd") or "")
+        if orig_call.name in {"bash", "shell", "exec"}:
+            cmd_o = " ".join(str(c_orig.get("command") or c_orig.get("cmd") or "").split())
+            cmd_s = " ".join(str(c_shad.get("command") or c_shad.get("cmd") or "").split())
+            bin_o, _ = _command_signature(cmd_o)
+            bin_s, _ = _command_signature(cmd_s)
+            if bin_o in _INTERPRETER_BINARIES or bin_s in _INTERPRETER_BINARIES:
+                return cmd_o == cmd_s
             return _command_signature(cmd_o) == _command_signature(cmd_s) and cmd_o == cmd_s
         for key in ("path", "file_path", "target", "url", "pr_number", "repo", "branch"):
             if key in c_orig or key in c_shad:

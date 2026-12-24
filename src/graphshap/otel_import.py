@@ -398,6 +398,10 @@ def import_traces(
     Note: Imported traces are observational only — counterfactual Shapley replays require pairing
     with a runnable GraphAdapter (plus recorded ToolVCRTape for side-effect-free execution).
     """
+    if isinstance(data, (str, Path)):
+        p = Path(data)
+        if p.exists() and p.is_file():
+            return import_trace_file(p, tape=tape)
     fmt, spans = parse_trace_export(data)
     spans.sort(key=lambda s: s.start_ns)
 

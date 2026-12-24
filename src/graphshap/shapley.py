@@ -1064,7 +1064,9 @@ async def _run_paired_kernelshap(
         batch_est.append([(0.5 if u in chosen else -0.5) * (g_sq - g_cq) for u in subset_nodes])
 
     # Exact substitution phi_0 = delta - sum_{j=1}^{d-1} phi_j solved by MGS QR (+ LM ridge fallback)
-    phi_q_list, solver_status = solve_substituted_wls(
+    from graphshap._math import solve_substituted_wls_with_se
+
+    phi_q_list, approx_se_q, solver_status = solve_substituted_wls_with_se(
         masks_list, vals_q, weights_list, d, delta_q, v_empty=v_empty
     )
     phi_d_list, _ = solve_substituted_wls(
@@ -1078,7 +1080,8 @@ async def _run_paired_kernelshap(
     for i, u in enumerate(subset_nodes):
         col = [row[i] for row in batch_est]
         _, _, col_se = _mean_var_se(col)
-        se[u] = col_se
+        reg_se = approx_se_q[i] if i < len(approx_se_q) else 0.0
+        se[u] = math.hypot(col_se, reg_se)
     return phi_q, phi_d, se, (reused_count + remaining_pairs) * 2, solver_status, walk_order
 
 
