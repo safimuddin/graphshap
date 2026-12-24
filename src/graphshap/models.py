@@ -140,7 +140,15 @@ class ContextSliceFinding(BaseModel):
     ablated_score: float
     score_delta_when_removed: float
     payload_chars_saved: int = 0
-    verdict: Literal["essential", "dead_weight", "context_poisoning", "guarded"]
+    verdict: Literal[
+        "essential",
+        "dead_weight",
+        "unexercised_in_replay",
+        "context_poisoning",
+        "guarded",
+    ]
+    coverage_tier: Literal["statically_dead", "unexercised_in_replay", "exercised"] = "exercised"
+    static_readers: list[str] = Field(default_factory=list)
     guard_blocked: bool = False
     guard_reason: str | None = None
     stub_used: str | None = None
@@ -242,7 +250,7 @@ class ProfileReport(BaseModel):
             } and attr.recommendation:
                 recs.append(f"[{attr.classification.upper()}] {attr.node_name}: {attr.recommendation}")
         for sl in self.context_slices:
-            if sl.verdict in {"context_poisoning", "dead_weight", "guarded"}:
+            if sl.verdict in {"context_poisoning", "dead_weight", "unexercised_in_replay", "guarded"}:
                 recs.append(f"[{sl.verdict.upper()}] {sl.target_node}.{sl.state_key}: {sl.recommendation}")
         return recs
 

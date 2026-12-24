@@ -49,6 +49,37 @@ def ddmin_minimal_subset(
     return current
 
 
+def classify_state_key_tiers(
+    all_keys: set[str],
+    trace_reads: dict[str, set[str]],
+    static_key_readers: dict[str, set[str]],
+) -> dict[str, dict[str, list[str]]]:
+    """Split state keys into statically dead vs. unexercised in replay vs. exercised.
+
+    Useful for auditing dozens of small orphan keys carried forward across nodes:
+    - statically_dead: never read by any node or conditional edge in static graph definition.
+    - unexercised_in_replay: statically read by at least one node/edge that never fired in replay.
+    - exercised: read at least once during the recorded replay trace.
+    """
+    statically_dead: dict[str, list[str]] = {}
+    unexercised: dict[str, list[str]] = {}
+    exercised: dict[str, list[str]] = {}
+    for k in sorted(all_keys):
+        s_readers = sorted(static_key_readers.get(k, set()))
+        t_readers = sorted(trace_reads.get(k, set()))
+        if not s_readers and not t_readers:
+            statically_dead[k] = []
+        elif t_readers:
+            exercised[k] = t_readers
+        else:
+            unexercised[k] = s_readers
+    return {
+        "statically_dead": statically_dead,
+        "unexercised_in_replay": unexercised,
+        "exercised": exercised,
+    }
+
+
 async def aanalyze_context_slices(
     runner: CoalitionRunner,
     idg_edges: list[IDGEdge],
@@ -59,6 +90,7 @@ async def aanalyze_context_slices(
     baseline_trace: list[Any] | None = None,
     enable_pairwise_check: bool = True,
     use_pointer_stubs: bool = False,
+    static_key_readers: dict[str, set[str]] | None = None,
 ) -> list[ContextSliceFinding]:
     """Back-to-front boundary-safe key slicing with RARE_SLICE_GUARD and 2-key interaction probing."""
     incoming_keys: dict[str, dict[str, tuple[set[str], int]]] = {}
@@ -90,6 +122,9 @@ async def aanalyze_context_slices(
                         sample_values.setdefault(k, []).append(ev.output_preview)
 
     protected_ids = _collect_protected_ids(runner.dataset, baseline_trace or [])
+    executed_nodes: set[str] = {
+        ev.node_name for ev in (baseline_trace or []) if not getattr(ev, "masked", False)
+    }
     all_active = frozenset(runner.profiled_nodes)
     findings: list[ContextSliceFinding] = []
     prev_mask_style = runner.mask_style
@@ -128,6 +163,10 @@ async def aanalyze_context_slices(
                 delta = ablated_score - baseline_score
                 per_key_delta[state_key] = delta
 
+                s_readers = sorted(static_key_readers.get(state_key, set())) if static_key_readers is not None else []
+                unexercised_readers = [r for r in s_readers if r not in executed_nodes]
+                cov_tier = "exercised"
+
                 if blocked and delta <= threshold:
                     verdict = "guarded"
                     rec = (
@@ -141,12 +180,29 @@ async def aanalyze_context_slices(
                         f"by {delta:+.3f} and trims {payload_bytes} bytes of noisy context."
                     )
                 elif abs(delta) <= threshold:
-                    verdict = "dead_weight"
-                    dead_candidates.append(state_key)
-                    rec = (
-                        f"Safe to drop/stub `{state_key}` entering `{target_node}`: score unchanged "
-                        f"({delta:+.3f}) while saving {payload_bytes} bytes."
-                    )
+                    if static_key_readers is not None and not s_readers:
+                        verdict = "dead_weight"
+                        cov_tier = "statically_dead"
+                        dead_candidates.append(state_key)
+                        rec = (
+                            f"Statically dead: `{state_key}` is never read by any node or conditional edge "
+                            f"in the graph definition; safe to trim ({payload_bytes} bytes)."
+                        )
+                    elif static_key_readers is not None and unexercised_readers:
+                        verdict = "unexercised_in_replay"
+                        cov_tier = "unexercised_in_replay"
+                        rec = (
+                            f"Unexercised in replay: `{state_key}` is statically read by {unexercised_readers} "
+                            "(e.g., retry, error, or conditional route) that did not fire in this trace. "
+                            "Low coverage — do NOT delete without branch-covering inputs."
+                        )
+                    else:
+                        verdict = "dead_weight"
+                        dead_candidates.append(state_key)
+                        rec = (
+                            f"Safe to drop/stub `{state_key}` entering `{target_node}`: score unchanged "
+                            f"({delta:+.3f}) while saving {payload_bytes} bytes."
+                        )
                 else:
                     verdict = "essential"
                     rec = (
@@ -164,6 +220,8 @@ async def aanalyze_context_slices(
                         score_delta_when_removed=round(delta, 4),
                         payload_chars_saved=payload_bytes,
                         verdict=verdict,  # type: ignore[arg-type]
+                        coverage_tier=cov_tier,  # type: ignore[arg-type]
+                        static_readers=s_readers,
                         guard_blocked=blocked,
                         guard_reason=", ".join(reasons) if blocked else None,
                         stub_used="pointer_stub" if use_pointer_stubs else "empty",
@@ -196,7 +254,13 @@ async def aanalyze_context_slices(
     finally:
         runner.mask_style = prev_mask_style
 
-    priority = {"context_poisoning": 0, "guarded": 1, "dead_weight": 2, "essential": 3}
+    priority = {
+        "context_poisoning": 0,
+        "guarded": 1,
+        "unexercised_in_replay": 2,
+        "dead_weight": 3,
+        "essential": 4,
+    }
     findings.sort(key=lambda f: (priority[f.verdict], -f.score_delta_when_removed))
     return findings
 

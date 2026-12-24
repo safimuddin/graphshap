@@ -61,6 +61,7 @@ class GraphProfiler:
         cost_per_1k_output_tokens: float = 0.0015,
         run_context_slicer: bool = True,
         run_consensus_check: bool = True,
+        static_key_readers: dict[str, set[str]] | None = None,
         min_pruning_queries: int = 10,
         max_env_retries: int = 1,
         env_exception_types: tuple[type[BaseException], ...] = (ConnectionError, TimeoutError, OSError),
@@ -94,6 +95,7 @@ class GraphProfiler:
         self.cost_per_1k_output_tokens = cost_per_1k_output_tokens
         self.run_context_slicer = run_context_slicer
         self.run_consensus_check = run_consensus_check
+        self.static_key_readers = static_key_readers
         self.min_pruning_queries = max(1, min_pruning_queries)
         self.max_env_retries = max(0, max_env_retries)
         self.env_exception_types = env_exception_types
@@ -189,6 +191,7 @@ class GraphProfiler:
                 guard_policy=self.guard_policy,
                 baseline_trace=baseline_trace,
                 use_pointer_stubs=self.use_pointer_stubs_in_slicer,
+                static_key_readers=self.static_key_readers,
             )
             if self.run_context_slicer
             else []

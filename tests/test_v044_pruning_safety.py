@@ -140,3 +140,66 @@ def test_ten_plus_queries_enables_pruning_safe() -> None:
         min_pruning_queries=10,
     )
     assert cls == "prunable"
+
+
+def test_classify_state_key_tiers_splits_dead_vs_unexercised() -> None:
+    from graphshap.slicer import classify_state_key_tiers
+
+    res = classify_state_key_tiers(
+        all_keys={"orphan_tag", "retry_flag", "user_query"},
+        trace_reads={"user_query": {"planner"}},
+        static_key_readers={
+            "retry_flag": {"error_handler", "__router__"},
+            "user_query": {"planner"},
+        },
+    )
+    assert res["statically_dead"] == {"orphan_tag": []}
+    assert res["unexercised_in_replay"] == {"retry_flag": ["__router__", "error_handler"]}
+    assert res["exercised"] == {"user_query": ["planner"]}
+
+
+def test_slicer_separates_statically_dead_from_unexercised_in_replay() -> None:
+    from typing import Any, TypedDict
+    from langgraph.graph import END, StateGraph
+    from graphshap import GraphProfiler
+
+    class S(TypedDict, total=False):
+        answer: str
+        orphan_key: str
+        retry_hint: str
+
+    def writer(s: S) -> dict[str, Any]:
+        return {"answer": "ok", "orphan_key": "x", "retry_hint": "y"}
+
+    def reader(s: S) -> dict[str, Any]:
+        # Carries keys forward in state without affecting the scored answer
+        _ = (s.get("orphan_key"), s.get("retry_hint"))
+        return {"answer": s.get("answer", "")}
+
+    g = StateGraph(S)
+    g.add_node("writer", writer)
+    g.add_node("reader", reader)
+    g.set_entry_point("writer")
+    g.add_edge("writer", "reader")
+    g.add_edge("reader", END)
+    app = g.compile()
+
+    rep = GraphProfiler(
+        app=app,
+        scorer=lambda _ex, out: 1.0 if out.get("answer") == "ok" else 0.0,
+        mode="exact",
+        run_context_slicer=True,
+        run_consensus_check=False,
+        static_key_readers={
+            "answer": {"reader"},
+            "retry_hint": {"error_handler"},
+            # orphan_key intentionally absent -> never read anywhere statically
+        },
+    ).run([{"answer": ""}])
+
+    by_key = {s.state_key: s for s in rep.context_slices if s.target_node == "reader"}
+    assert by_key["orphan_key"].coverage_tier == "statically_dead"
+    assert by_key["orphan_key"].verdict == "dead_weight"
+    assert by_key["retry_hint"].coverage_tier == "unexercised_in_replay"
+    assert by_key["retry_hint"].verdict == "unexercised_in_replay"
+    assert by_key["retry_hint"].static_readers == ["error_handler"]
