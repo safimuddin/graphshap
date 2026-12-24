@@ -450,6 +450,18 @@ class CoalitionStats:
     trial_means: list[float]
 
 
+def normalize_outcome(raw: float | RolloutOutcome) -> RolloutOutcome:
+    """Normalize a plain float scorer return or structured RolloutOutcome into RolloutOutcome."""
+    if isinstance(raw, RolloutOutcome):
+        return raw
+    val = float(raw)
+    return RolloutOutcome(
+        raw_score=val,
+        score=val,
+        status="success" if val > 0.0 else "task_failure",
+    )
+
+
 @dataclass
 class CoalitionRunner:
     """Evaluates node coalitions asynchronously with optional memoization, trials, and divergence tracking."""
@@ -478,6 +490,10 @@ class CoalitionRunner:
     total_tokens_saved: int = 0
     total_cost_usd: float = 0.0
     total_divergences: int = 0
+    env_failure_count: int = 0
+    excluded_coalitions: int = 0
+    max_env_retries: int = 1
+    env_exception_types: tuple[type[BaseException], ...] = (ConnectionError, TimeoutError, OSError)
     sigma_null: float = 0.0
     vcr_tape: Any = None
     seed_idx: int = 0
@@ -549,27 +565,76 @@ class CoalitionRunner:
             trial_idx: int, ex_idx: int, example: dict[str, Any]
         ) -> tuple[int, RolloutOutcome, list[TraceEvent]]:
             async with sem:
-                ctx = self._make_ctx(
-                    masked,
-                    edge_key_masks,
-                    ex_idx,
+                last_err: str | None = None
+                for attempt in range(max(0, self.max_env_retries) + 1):
+                    ctx = self._make_ctx(
+                        masked,
+                        edge_key_masks,
+                        ex_idx,
+                        trial_idx,
+                        force_no_memo=force_fresh or (attempt > 0),
+                    )
+                    try:
+                        if self.vcr_tape is not None:
+                            with self.vcr_tape.replay_scope():
+                                output = await self.adapter.arun_once(example, ctx)
+                        else:
+                            output = await self.adapter.arun_once(example, ctx)
+                        self._accumulate_ctx(ctx)
+                        if ctx.diverged:
+                            outcome = RolloutOutcome(
+                                raw_score=0.0,
+                                score=0.0,
+                                diverged=True,
+                                error_type=ctx.error_type,
+                                status="task_failure",
+                            )
+                        else:
+                            raw_res = self.scorer(example, output)
+                            norm = normalize_outcome(raw_res)
+                            if norm.status == "environment_failure":
+                                last_err = norm.reason or "environment_failure"
+                                if attempt < max(0, self.max_env_retries):
+                                    continue
+                                self.env_failure_count += 1
+                                return trial_idx, norm, []
+                            outcome = RolloutOutcome(
+                                raw_score=norm.quality_value(),
+                                score=norm.quality_value(),
+                                diverged=norm.diverged,
+                                error_type=norm.error_type or ctx.error_type,
+                                status=norm.status,
+                                reason=norm.reason,
+                            )
+                        trace = list(ctx.trace_events) if (record_trace and trial_idx == 0) else []
+                        return trial_idx, outcome, trace
+                    except self.env_exception_types as exc:
+                        last_err = f"{type(exc).__name__}: {exc}"
+                        if attempt < max(0, self.max_env_retries):
+                            continue
+                        self.env_failure_count += 1
+                        return (
+                            trial_idx,
+                            RolloutOutcome(
+                                raw_score=0.0,
+                                score=None,
+                                status="environment_failure",
+                                error_type=type(exc).__name__,
+                                reason=last_err,
+                            ),
+                            [],
+                        )
+                self.env_failure_count += 1
+                return (
                     trial_idx,
-                    force_no_memo=force_fresh,
+                    RolloutOutcome(
+                        raw_score=0.0,
+                        score=None,
+                        status="environment_failure",
+                        reason=last_err or "environment_failure",
+                    ),
+                    [],
                 )
-                if self.vcr_tape is not None:
-                    with self.vcr_tape.replay_scope():
-                        output = await self.adapter.arun_once(example, ctx)
-                else:
-                    output = await self.adapter.arun_once(example, ctx)
-                self._accumulate_ctx(ctx)
-                raw = 0.0 if ctx.diverged else float(self.scorer(example, output))
-                outcome = RolloutOutcome(
-                    raw_score=raw,
-                    diverged=ctx.diverged,
-                    error_type=ctx.error_type,
-                )
-                trace = list(ctx.trace_events) if (record_trace and trial_idx == 0) else []
-                return trial_idx, outcome, trace
 
         tasks = [
             _run_one(t_idx, ex_idx, example)
@@ -581,11 +646,19 @@ class CoalitionRunner:
         per_trial_qual: dict[int, list[float]] = {}
         per_trial_div: dict[int, list[float]] = {}
         collected_trace: list[TraceEvent] = []
+        valid_count = 0
         for t_idx, outcome, tr in results:
+            if outcome.status == "environment_failure":
+                continue
+            valid_count += 1
             per_trial_qual.setdefault(t_idx, []).append(outcome.quality_value())
             per_trial_div.setdefault(t_idx, []).append(outcome.divergence_value())
             if tr:
                 collected_trace.extend(tr)
+
+        if valid_count == 0:
+            self.excluded_coalitions += 1
+            return 0.0, []
 
         trial_q_means = [
             math.fsum(per_trial_qual[t]) / len(per_trial_qual[t])
@@ -921,9 +994,13 @@ async def _run_exact_shapley(
         td = 0.0
         for r in range(len(others) + 1):
             w = (fact[r] * fact[d - r - 1]) / denom
+            w_sum = 0.0
             for s_tuple in itertools.combinations(others, r):
                 s_full = background | frozenset(s_tuple)
                 si_full = s_full | {u}
+                if si_full not in runner.coalition_scores or s_full not in runner.coalition_scores:
+                    continue
+                w_sum += w
                 tq += w * (runner.coalition_scores[si_full] - runner.coalition_scores[s_full])
                 td += w * (
                     runner.coalition_stats[si_full].div_mean
@@ -1275,8 +1352,15 @@ async def acompute_attributions(
     for u in nodes:
         coal_m = all_set - {u}
         v_m, _ = await runner.aevaluate(coal_m)
+        st_m = runner.coalition_stats.get(coal_m)
+        if st_m is None:
+            # Excluded due to environment_failure across all rollouts for this coalition
+            loo_q[u] = 0.0
+            loo_d[u] = 0.0
+            loo_se[u] = 0.0
+            div_rates[u] = 0.0
+            continue
         phase1_evals[coal_m] = v_m
-        st_m = runner.coalition_stats[coal_m]
         loo_q[u] = baseline_score - v_m
         loo_d[u] = base_stats.div_mean - st_m.div_mean
         div_rates[u] = st_m.div_mean
@@ -1293,6 +1377,7 @@ async def acompute_attributions(
             len(runner.coalition_stats[all_set - {u}].trial_means),
         )
         for u in nodes
+        if (all_set - {u}) in runner.coalition_stats
     ]
     df_eff = max(df_pool, max(ws_dfs) if ws_dfs else 1.0)
 
@@ -1329,6 +1414,8 @@ async def acompute_attributions(
     # Apply pooled variance floor to LOO SEs when multi-trial noise exists
     if pooled_var is not None and pooled_var > 0.0:
         for u in nodes:
+            if (all_set - {u}) not in runner.coalition_stats:
+                continue
             k_b = max(1, len(base_stats.trial_means))
             k_m = max(1, len(runner.coalition_stats[all_set - {u}].trial_means))
             pooled_se = math.sqrt(pooled_var * (1.0 / k_b + 1.0 / k_m))
@@ -1457,7 +1544,7 @@ async def acompute_attributions(
         r_eff = math.fsum(loo_q.values()) - (baseline_score - empty_score)
         var_eff = (
             ((n - 1) ** 2) * (base_stats.qual_se ** 2)
-            + math.fsum(runner.coalition_stats[all_set - {u}].qual_se ** 2 for u in nodes)
+            + math.fsum(runner.coalition_stats[all_set - {u}].qual_se ** 2 for u in nodes if (all_set - {u}) in runner.coalition_stats)
             + (empty_stats.qual_se ** 2)
         )
         t_crit = _t_crit_95(df_eff)
@@ -1582,6 +1669,11 @@ async def acompute_attributions(
         min_pruning_queries=min_pruning_queries,
         static_edges=static_edges,
     )
+    if runner.env_failure_count > 0:
+        coverage_warnings.append(
+            f"ENVIRONMENT_FAILURE_EXCLUDED: {runner.env_failure_count} coalition rollout(s) failed due to "
+            "environment/infra errors and were excluded from Shapley regression."
+        )
     origins, commitments = _compute_fault_locus(attributions, nodes, active_idg, threshold)
 
     return AttributionOutcome(

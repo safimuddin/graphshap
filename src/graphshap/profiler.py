@@ -62,6 +62,8 @@ class GraphProfiler:
         run_context_slicer: bool = True,
         run_consensus_check: bool = True,
         min_pruning_queries: int = 10,
+        max_env_retries: int = 1,
+        env_exception_types: tuple[type[BaseException], ...] = (ConnectionError, TimeoutError, OSError),
         vcr_tape: Any = None,
         seed: int = 42,
     ) -> None:
@@ -93,6 +95,8 @@ class GraphProfiler:
         self.run_context_slicer = run_context_slicer
         self.run_consensus_check = run_consensus_check
         self.min_pruning_queries = max(1, min_pruning_queries)
+        self.max_env_retries = max(0, max_env_retries)
+        self.env_exception_types = env_exception_types
         self.vcr_tape = vcr_tape
         self.seed = seed
 
@@ -140,6 +144,8 @@ class GraphProfiler:
             pricing_model=self.pricing_model,
             cost_per_1k_input_tokens=self.cost_per_1k_input_tokens,
             cost_per_1k_output_tokens=self.cost_per_1k_output_tokens,
+            max_env_retries=self.max_env_retries,
+            env_exception_types=self.env_exception_types,
             vcr_tape=self.vcr_tape,
         )
 
@@ -239,6 +245,9 @@ class GraphProfiler:
             block_count=outcome.block_count,
             articulation_points=outcome.articulation_points,
             block_escalated=outcome.block_escalated,
+            env_failure_count=runner.env_failure_count,
+            excluded_coalitions=runner.excluded_coalitions,
+            run_status=("environment_failure" if (runner.env_failure_count > 0 and baseline_score == 0.0 and not baseline_trace) else "success"),
         )
 
         # JSON-array key encoding avoids comma collisions when node names contain commas
@@ -246,6 +255,13 @@ class GraphProfiler:
             json.dumps(sorted(k), separators=(",", ":")): round(v, 4)
             for k, v in runner.coalition_scores.items()
         }
+
+        run_status = "environment_failure" if (runner.env_failure_count > 0 and not baseline_trace) else "success"
+        cov_warns = list(outcome.coverage_warnings)
+        if run_status == "environment_failure":
+            cov_warns.append(
+                f"ENVIRONMENT_FAILURE: baseline run failed {runner.env_failure_count} time(s) due to infra errors; attribution aborted."
+            )
 
         return ProfileReport(
             graph_name=self.graph_name,
@@ -266,7 +282,10 @@ class GraphProfiler:
             pricing_summary=pricing_summary,
             query_count=len(dataset),
             min_pruning_queries=self.min_pruning_queries,
-            pruning_safe=(len(dataset) >= self.min_pruning_queries),
-            coverage_warnings=outcome.coverage_warnings,
+            pruning_safe=(len(dataset) >= self.min_pruning_queries and run_status == "success"),
+            coverage_warnings=cov_warns,
+            env_failure_count=runner.env_failure_count,
+            excluded_coalitions=runner.excluded_coalitions,
+            run_status=run_status,  # type: ignore[arg-type]
             stats=stats,
         )

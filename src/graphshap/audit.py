@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import fnmatch
+import hashlib
+import json
 from pathlib import Path
 import re
 from typing import Any, Literal
@@ -11,6 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from graphshap.idg import InformationDependencyGraph
+from graphshap.security import EXTERNAL_SIDE_EFFECT_SINKS, SinkPolicy
 
 FORBIDDEN_VERIFIER_KEYS = frozenset(
     {
@@ -60,11 +63,15 @@ class GovernanceFinding(BaseModel):
         "SAME_MODEL_HOMOGENEITY",
         "MISSING_ABORT_HATCH",
         "TEST_TAMPERING",
+        "POST_APPROVAL_MUTATION",
+        "NON_IDEMPOTENT_RETRY_SINK",
     ]
     severity: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
     node_id: str
     message: str
     evidence: list[str] = Field(default_factory=list)
+    nodes: list[str] = Field(default_factory=list)
+    witness_path: list[str] = Field(default_factory=list)
 
 
 class GraphGovernanceSpec(BaseModel):
@@ -74,6 +81,10 @@ class GraphGovernanceSpec(BaseModel):
     agent_mutable_keys: dict[str, list[str]] = Field(default_factory=dict)
     anchor_read_globs: dict[str, list[str]] = Field(default_factory=dict)
     anchor_state_keys: dict[str, list[str]] = Field(default_factory=dict)
+    node_write_keys: dict[str, set[str]] = Field(default_factory=dict)
+    verified_keys: dict[str, set[str]] = Field(default_factory=dict)
+    idempotent_nodes: set[str] = Field(default_factory=set)
+    node_tools: dict[str, str] = Field(default_factory=dict)
     node_models: dict[str, str] = Field(default_factory=dict)
     node_has_abort_tool: dict[str, bool] = Field(default_factory=dict)
     nodes_exposed_to_failing_tests: list[str] = Field(default_factory=list)
@@ -323,9 +334,77 @@ def scrub_verifier_context(
     }
 
 
+def _canonical_sha256(payload: Any) -> str:
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
+
+
+def check_artifact_hash_binding(
+    trace: Any,
+    artifact_keys: set[str] | None = None,
+) -> list[GovernanceFinding]:
+    """Compare canonical SHA-256 of artifact payload at last passing gate vs. final trace output."""
+    steps = list(getattr(trace, "steps", []) or [])
+    if not steps:
+        return []
+
+    gate_roles = {"verifier", "approval", "anchor"}
+    last_gate_idx = -1
+    last_gate_hash = ""
+    last_gate_node = ""
+    for idx, st in enumerate(steps):
+        role = str(getattr(st, "role", "")).lower()
+        ev_type = str(getattr(st, "event_type", "")).lower()
+        if role in gate_roles or any(tok in ev_type for tok in ("approval", "verify", "verifier")):
+            passed = True
+            meta = getattr(st, "metadata", None) or {}
+            if isinstance(meta, dict) and meta.get("passed") is False:
+                passed = False
+            if passed:
+                args = getattr(st, "arguments", None)
+                if isinstance(args, dict) and args:
+                    payload = {k: v for k, v in args.items() if artifact_keys is None or k in artifact_keys}
+                else:
+                    payload = getattr(st, "content", "")
+                last_gate_idx = idx
+                last_gate_hash = _canonical_sha256(payload)
+                last_gate_node = str(getattr(st, "node_id", f"step_{idx}"))
+
+    if last_gate_idx < 0:
+        return []
+
+    final_step = steps[-1]
+    if last_gate_idx == len(steps) - 1:
+        return []
+    f_args = getattr(final_step, "arguments", None)
+    if isinstance(f_args, dict) and f_args:
+        final_payload = {k: v for k, v in f_args.items() if artifact_keys is None or k in artifact_keys}
+    else:
+        final_payload = getattr(final_step, "content", "")
+    final_hash = _canonical_sha256(final_payload)
+    if final_hash != last_gate_hash:
+        return [
+            GovernanceFinding(
+                code="POST_APPROVAL_MUTATION",
+                severity="CRITICAL",
+                node_id=str(getattr(final_step, "node_id", "final")),
+                message=(
+                    f"Artifact hash mutated after verification/approval at '{last_gate_node}' "
+                    f"({last_gate_hash[:12]} -> {final_hash[:12]}) without re-verification."
+                ),
+                evidence=[f"gate:{last_gate_node}:{last_gate_hash[:12]}", f"final:{final_hash[:12]}"],
+                nodes=[last_gate_node, str(getattr(final_step, "node_id", "final"))],
+            )
+        ]
+    return []
+
+
 def audit_graph_governance(
     idg: InformationDependencyGraph,
     metadata: GraphGovernanceSpec | None = None,
+    *,
+    policies: list[SinkPolicy] | None = None,
 ) -> list[GovernanceFinding]:
     """Audit an IDG for the 5 verified multi-agent coding governance failure modes."""
     spec = metadata or GraphGovernanceSpec()
@@ -446,6 +525,111 @@ def audit_graph_governance(
                         f"Coding agent '{ag}' is exposed to failing tests without an explicit "
                         "flag_task_impossible / escalate_to_human abort hatch."
                     ),
+                )
+            )
+
+    # 6. POST_APPROVAL_MUTATION (static IDG check)
+    adj: dict[str, list[str]] = {n: [] for n in idg.nodes}
+    for src, dst in idg.edges:
+        if src in adj:
+            adj[src].append(dst)
+    gate_roles = {"verifier", "approval", "anchor"}
+    gate_nodes = {n for n in idg.nodes if str(roles.get(n, "")).lower() in gate_roles}
+
+    def _writes_for(node: str) -> set[str]:
+        ks = set(spec.node_write_keys.get(node, set()))
+        ks.update(spec.agent_mutable_keys.get(node, []))
+        ks.update(spec.agent_write_globs.get(node, []))
+        return ks
+
+    def _scopes_overlap(a: set[str], b: set[str]) -> bool:
+        return any(_globs_overlap(x, y) for x in a for y in b)
+
+    def _find_unverified_exit_path(start: str) -> list[str] | None:
+        # BFS from writer `start` to any END node without crossing another gate node
+        q: list[list[str]] = [[start]]
+        seen: set[str] = {start}
+        while q:
+            path = q.pop(0)
+            cur = path[-1]
+            outs = adj.get(cur, [])
+            if not outs or any(o in {"END", "__end__"} for o in outs):
+                return path + ["END"]
+            for nxt in outs:
+                if nxt in gate_nodes or nxt in seen:
+                    continue
+                seen.add(nxt)
+                q.append(path + [nxt])
+        return None
+
+    all_written_keys: set[str] = set()
+    for n in idg.nodes:
+        all_written_keys.update(_writes_for(n))
+
+    for g in sorted(gate_nodes):
+        scope = set(spec.verified_keys.get(g, set())) or set(spec.anchor_state_keys.get(g, [])) or set(all_written_keys)
+        if not scope:
+            continue
+        # BFS forward from g without crossing another gate node
+        q_fwd: list[list[str]] = [[g]]
+        seen_fwd: set[str] = {g}
+        while q_fwd:
+            path = q_fwd.pop(0)
+            cur = path[-1]
+            for nxt in adj.get(cur, []):
+                if nxt in {"END", "__end__"} or nxt in gate_nodes or nxt in seen_fwd:
+                    continue
+                seen_fwd.add(nxt)
+                new_path = path + [nxt]
+                w_keys = _writes_for(nxt)
+                if w_keys and _scopes_overlap(w_keys, scope):
+                    tail = _find_unverified_exit_path(nxt)
+                    if tail is not None:
+                        witness = new_path + tail[1:]
+                        findings.append(
+                            GovernanceFinding(
+                                code="POST_APPROVAL_MUTATION",
+                                severity="HIGH",
+                                node_id=nxt,
+                                message=(
+                                    f"Node '{nxt}' mutates verified scope {sorted(w_keys & scope) or sorted(w_keys)} "
+                                    f"after gate '{g}' with no subsequent re-verification before END."
+                                ),
+                                evidence=sorted(w_keys),
+                                nodes=[g, nxt],
+                                witness_path=witness,
+                            )
+                        )
+                q_fwd.append(new_path)
+
+    # 7. NON_IDEMPOTENT_RETRY_SINK (external side-effect sink inside SCC or self-loop)
+    policy_by_sink: dict[str, SinkPolicy] = {}
+    for pol in policies or []:
+        policy_by_sink[pol.sink_name.lower()] = pol
+    self_loops = {s for s, t in idg.edges if s == t}
+    cyclic_comps = [c for c in idg.tarjan_scc() if len(c) > 1 or (len(c) == 1 and c[0] in self_loops)]
+    for comp in cyclic_comps:
+        for s in sorted(comp):
+            tool_name = spec.node_tools.get(s, s).lower()
+            is_sink = (str(roles.get(s, "")).lower() == "sink") or (tool_name in EXTERNAL_SIDE_EFFECT_SINKS) or (s.lower() in EXTERNAL_SIDE_EFFECT_SINKS)
+            if not is_sink:
+                continue
+            if s in spec.idempotent_nodes:
+                continue
+            pol = policy_by_sink.get(tool_name) or policy_by_sink.get(s.lower())
+            if pol is not None and (pol.idempotent or pol.idempotency_key_field is not None):
+                continue
+            findings.append(
+                GovernanceFinding(
+                    code="NON_IDEMPOTENT_RETRY_SINK",
+                    severity="HIGH",
+                    node_id=s,
+                    message=(
+                        f"External side-effect sink '{s}' sits inside a retry cycle "
+                        "without an idempotency key or reconciliation guard."
+                    ),
+                    evidence=sorted(comp),
+                    nodes=sorted(comp),
                 )
             )
 

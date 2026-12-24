@@ -10,19 +10,27 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 
+RolloutStatus = Literal["success", "task_failure", "environment_failure", "blocked", "budget_limited"]
+
+
 @dataclass(frozen=True, slots=True)
 class RolloutOutcome:
-    """Result of a single counterfactual rollout preserving convergence/divergence separately."""
+    """Result of a single counterfactual rollout preserving convergence/divergence and infra status."""
 
-    raw_score: float
+    raw_score: float = 0.0
     diverged: bool = False
     error_type: str | None = None
     latency_ms: float = 0.0
     total_tokens: int = 0
+    status: RolloutStatus = "success"
+    reason: str | None = None
+    score: float | None = None
 
     def quality_value(self) -> float:
         """Unconditionally bounded quality channel: score * 1_{converged}."""
-        return 0.0 if self.diverged else self.raw_score
+        if self.diverged:
+            return 0.0
+        return float(self.score if self.score is not None else self.raw_score)
 
     def divergence_value(self) -> float:
         """Divergence channel: 1.0 iff cycle/recursion limit diverged, else 0.0."""
@@ -182,6 +190,9 @@ class ProfilingStats(BaseModel):
     block_count: int = 0
     articulation_points: list[str] = Field(default_factory=list)
     block_escalated: bool = False
+    env_failure_count: int = 0
+    excluded_coalitions: int = 0
+    run_status: RolloutStatus = "success"
 
 
 class ProfileReport(BaseModel):
@@ -209,6 +220,9 @@ class ProfileReport(BaseModel):
     min_pruning_queries: int = 10
     pruning_safe: bool = False
     coverage_warnings: list[str] = Field(default_factory=list)
+    env_failure_count: int = 0
+    excluded_coalitions: int = 0
+    run_status: RolloutStatus = "success"
     stats: ProfilingStats
     metadata: dict[str, Any] = Field(default_factory=dict)
 

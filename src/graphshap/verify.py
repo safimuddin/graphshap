@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from graphshap.adapters import GraphAdapter
 from graphshap.masking import ExecutionContext
+from graphshap.models import RolloutOutcome
 from graphshap.vcr import ReplayFidelityError, UnstubbedSideEffectError
 
 PatchKind = Literal["prune_node", "slice_key", "prompt_edit", "unified_diff", "custom"]
@@ -40,6 +41,7 @@ class BranchRunOutput(BaseModel):
     cost_usd: float = 0.0
     error: str | None = None
     substatus: str | None = None
+    env_failure: bool = False
 
 
 class VerificationResult(BaseModel):
@@ -110,7 +112,7 @@ class InProcessBranchExecutor:
     def __init__(
         self,
         adapter: GraphAdapter,
-        scorer: Callable[[dict[str, Any], dict[str, Any]], float],
+        scorer: Callable[[dict[str, Any], dict[str, Any]], float | RolloutOutcome],
         *,
         fulfillment_check: Callable[[dict[str, Any]], bool] | None = None,
         use_pointer_stubs: bool = True,
@@ -158,7 +160,27 @@ class InProcessBranchExecutor:
                     diverged = True
                 if self.fulfillment_check is not None and not self.fulfillment_check(out):
                     fulfilled = False
-                scores.append(float(self.scorer(ex, out)))
+                raw_res = self.scorer(ex, out)
+                if isinstance(raw_res, RolloutOutcome):
+                    if raw_res.status == "environment_failure":
+                        return BranchRunOutput(
+                            scores=[],
+                            fulfilled=False,
+                            error=raw_res.reason or "environment_failure",
+                            substatus="environment_failure",
+                            env_failure=True,
+                        )
+                    scores.append(raw_res.quality_value())
+                else:
+                    scores.append(float(raw_res))
+        except (ConnectionError, TimeoutError, OSError) as exc:
+            return BranchRunOutput(
+                scores=[],
+                fulfilled=False,
+                error=str(exc),
+                substatus="environment_failure",
+                env_failure=True,
+            )
         except (UnstubbedSideEffectError, ValueError, TypeError) as exc:
             return BranchRunOutput(scores=[], fulfilled=False, error=str(exc), substatus="invalid")
         except ReplayFidelityError as exc:
@@ -231,8 +253,12 @@ class DoVerVerifier:
 
         base_scores: list[float] = []
         base_costs: list[float] = []
+        base_env_failures = 0
         for _ in range(max(1, baseline_trials)):
             b = self.executor.execute_branch(None, dataset=dataset, timeout_sec=timeout_sec)
+            if b.env_failure or b.substatus == "environment_failure":
+                base_env_failures += 1
+                continue
             if b.error:
                 return VerificationResult(
                     candidate_id=candidate.candidate_id,
@@ -244,6 +270,16 @@ class DoVerVerifier:
             base_scores.append(sum(b.scores) / len(b.scores) if b.scores else 0.0)
             base_costs.append(b.cost_usd)
 
+        min_valid_base = 2 if baseline_trials >= 2 else 1
+        if len(base_scores) < min_valid_base:
+            return VerificationResult(
+                candidate_id=candidate.candidate_id,
+                status="invalid",
+                substatus="environment_failure",
+                retryable=True,
+                error=f"environment_failure: only {len(base_scores)}/{baseline_trials} valid baseline trials ({base_env_failures} infra failures).",
+            )
+
         mu0, s0 = _mean_std(base_scores)
         mde = max(self.delta_min, 2.0 * s0)
         mean_base_cost = sum(base_costs) / len(base_costs) if base_costs else 0.0
@@ -252,9 +288,13 @@ class DoVerVerifier:
         cand_costs: list[float] = []
         fulfilled_count = 0
         diverged_count = 0
+        cand_env_failures = 0
 
         for _ in range(max(1, trials)):
             r = self.executor.execute_branch(candidate, dataset=dataset, timeout_sec=timeout_sec)
+            if r.env_failure or r.substatus == "environment_failure":
+                cand_env_failures += 1
+                continue
             if r.substatus == "invalid":
                 return VerificationResult(
                     candidate_id=candidate.candidate_id,
@@ -285,7 +325,19 @@ class DoVerVerifier:
 
         self.executor.cleanup(candidate.candidate_id)
 
-        f_rate = fulfilled_count / max(1, trials)
+        min_valid_cand = 2 if trials >= 2 else 1
+        if len(cand_scores) < min_valid_cand:
+            return VerificationResult(
+                candidate_id=candidate.candidate_id,
+                status="invalid",
+                substatus="environment_failure",
+                score_before=round(mu0, 4),
+                mde=round(mde, 4),
+                retryable=True,
+                error=f"environment_failure: only {len(cand_scores)}/{trials} valid candidate trials ({cand_env_failures} infra failures).",
+            )
+
+        f_rate = fulfilled_count / max(1, len(cand_scores))
         mu1, _ = _mean_std(cand_scores)
         delta = mu1 - mu0
         cost_delta = (sum(cand_costs) / len(cand_costs) if cand_costs else 0.0) - mean_base_cost

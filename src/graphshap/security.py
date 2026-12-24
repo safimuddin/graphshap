@@ -153,6 +153,20 @@ def _matches_any_glob(norm_path: str, globs: tuple[str, ...]) -> bool:
     return False
 
 
+EXTERNAL_SIDE_EFFECT_SINKS = frozenset(
+    {
+        "create_pr",
+        "pr_comment",
+        "issue_comment",
+        "git_push",
+        "http_post",
+        "send_email",
+        "charge_payment",
+        "webhook_post",
+    }
+)
+
+
 class SinkPolicy(BaseModel):
     """FIDES P-T ∧ P-F policy guarding a coding-agent sink node or tool action."""
 
@@ -162,6 +176,8 @@ class SinkPolicy(BaseModel):
     min_integrity: Integrity = Integrity.TRUSTED
     required_readers: frozenset[str] | None = None
     requires_dominator_gate: bool = True
+    idempotent: bool = False
+    idempotency_key_field: str | None = None
     description: str = ""
 
     def matches_call(
