@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 356" width="1120" height="356" style="font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 376" width="1120" height="376" style="font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif">
   <defs>
     <marker id="pm-arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 1 L 10 5 L 0 9 z" fill="#71717A"/>
@@ -13,12 +13,12 @@
     </style>
   </defs>
 
-  <rect width="1120" height="356" rx="12" fill="#FAF9F6" stroke="#E2DFD7" stroke-width="1"/>
+  <rect width="1120" height="376" rx="12" fill="#FAF9F6" stroke="#E2DFD7" stroke-width="1"/>
   <text x="32" y="38" font-size="18" font-weight="700" fill="#18181B">Real repo discovery: Pranjulchaurasiya/PIMpulse-AI (MIT, 11 nodes)</text>
   <text x="32" y="59" font-size="12.5" fill="#52525B">Static AST found the missing join edge; live MLX (65/2,048 runs, 37.5K tok saved, eff_gap = 0.0) proved it costs -0.15 when missed.</text>
 
   <!-- Graph canvas -->
-  <rect x="28" y="82" width="1064" height="194" rx="10" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.2"/>
+  <rect x="28" y="82" width="1064" height="214" rx="10" fill="#FFFFFF" stroke="#E2DFD7" stroke-width="1.2"/>
 
   <!-- Main horizontal pipeline edges -->
   <line x1="126" y1="150" x2="152" y2="150" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
@@ -33,12 +33,12 @@
   <!-- Vision branch down from hyde -> vision_describe -> END -->
   <path d="M 189 170 L 189 232 L 254 232" fill="none" stroke="#1D4ED8" stroke-width="1.5" marker-end="url(#pm-arr)"/>
   <line x1="378" y1="232" x2="430" y2="232" stroke="#71717A" stroke-width="1.4" marker-end="url(#pm-arr)"/>
-  <!-- Missing join edge (animated red pulsing dashed) -->
-  <path d="M 378 220 Q 590 250 823 174" fill="none" stroke="#B91C1C" stroke-width="2" class="race" marker-end="url(#pm-red)">
-    <animate attributeName="stroke-opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite"/>
+  <!-- Missing join edge routed cleanly underneath END to reconcile_vis bottom -->
+  <path d="M 317 252 L 317 274 L 824 274 L 824 173" fill="none" stroke="#B91C1C" stroke-width="2" stroke-linejoin="round" class="race" marker-end="url(#pm-red)">
+    <animate attributeName="stroke-opacity" values="1;0.45;1" dur="1.8s" repeatCount="indefinite"/>
   </path>
-  <rect x="524" y="216" width="218" height="22" rx="11" fill="#FEF2F2" stroke="#FCA5A5"/>
-  <text x="633" y="231" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">Missing join edge (-0.15 if race hits)</text>
+  <rect x="524" y="263" width="218" height="22" rx="11" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="633" y="278" text-anchor="middle" font-size="10" font-weight="700" fill="#B91C1C">Missing join edge (-0.15 if race hits)</text>
 
   <!-- Nodes row 1 -->
   <rect x="44" y="130" width="82" height="40" rx="6" fill="#FFFBEB" stroke="#FCD34D"/>
@@ -86,15 +86,15 @@
   <text x="459" y="236" text-anchor="middle" font-size="10" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" fill="#71717A">END</text>
 
   <!-- Bottom 3 takeaway pills -->
-  <rect x="28" y="290" width="342" height="46" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
-  <text x="44" y="310" font-size="11.5" font-weight="700" fill="#B91C1C">1. Live race verified (-0.1500)</text>
-  <text x="44" y="326" font-size="10.5" fill="#52525B">reconcile_vision.vision_raw_attrs is essential</text>
+  <rect x="28" y="310" width="342" height="46" rx="8" fill="#FEF2F2" stroke="#FCA5A5"/>
+  <text x="44" y="330" font-size="11.5" font-weight="700" fill="#B91C1C">1. Live race verified (-0.1500)</text>
+  <text x="44" y="346" font-size="10.5" fill="#52525B">reconcile_vision.vision_raw_attrs is essential</text>
 
-  <rect x="389" y="290" width="342" height="46" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
-  <text x="405" y="310" font-size="11.5" font-weight="700" fill="#B45309">2. 603 tok/run dead weight</text>
-  <text x="405" y="326" font-size="10.5" fill="#52525B">grounding, tax_refine, auditor had loo = 0.00</text>
+  <rect x="389" y="310" width="342" height="46" rx="8" fill="#FFFBEB" stroke="#FCD34D"/>
+  <text x="405" y="330" font-size="11.5" font-weight="700" fill="#B45309">2. 603 tok/run dead weight</text>
+  <text x="405" y="346" font-size="10.5" fill="#52525B">grounding, tax_refine, auditor had loo = 0.00</text>
 
-  <rect x="750" y="290" width="342" height="46" rx="8" fill="#F0FDF4" stroke="#86EFAC"/>
-  <text x="766" y="310" font-size="11.5" font-weight="700" fill="#15803D">3. Safe structure protection</text>
-  <text x="766" y="326" font-size="10.5" fill="#52525B">taxonomy_pre &amp; hyde locked as bottlenecks</text>
+  <rect x="750" y="310" width="342" height="46" rx="8" fill="#F0FDF4" stroke="#86EFAC"/>
+  <text x="766" y="330" font-size="11.5" font-weight="700" fill="#15803D">3. Safe structure protection</text>
+  <text x="766" y="346" font-size="10.5" fill="#52525B">taxonomy_pre &amp; hyde locked as bottlenecks</text>
 </svg>
