@@ -12,13 +12,16 @@ The core package only needs Pydantic v2 and the Python 3.12 standard library. Th
 
 ```bash
 # Core package (math and graph engine, OTel and Claude Code adapters, audits)
-pip install "graphshap @ git+https://github.com/safimuddin/graphshap.git"
+pip install graphshap
 
 # With LangGraph profiling and runtime hooks
-pip install "graphshap[langgraph] @ git+https://github.com/safimuddin/graphshap.git"
+pip install "graphshap[langgraph]"
 
 # With optional extras: ui (FastAPI + uvicorn), openai, tokens (tiktoken), or all
-pip install "graphshap[all] @ git+https://github.com/safimuddin/graphshap.git"
+pip install "graphshap[all]"
+
+# Or try the demo instantly without installing
+uvx graphshap demo --with-pruned
 ```
 
 From a local checkout:
