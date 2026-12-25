@@ -91,6 +91,7 @@ async def aanalyze_context_slices(
     enable_pairwise_check: bool = True,
     use_pointer_stubs: bool = False,
     static_key_readers: dict[str, set[str]] | None = None,
+    protected_keys: set[str] | None = None,
 ) -> list[ContextSliceFinding]:
     """Back-to-front boundary-safe key slicing with RARE_SLICE_GUARD and 2-key interaction probing."""
     incoming_keys: dict[str, dict[str, tuple[set[str], int]]] = {}
@@ -143,6 +144,28 @@ async def aanalyze_context_slices(
             per_key_delta: dict[str, float] = {}
 
             for state_key, (sources, payload_bytes) in sorted(key_map.items()):
+                if protected_keys and state_key in protected_keys:
+                    findings.append(
+                        ContextSliceFinding(
+                            target_node=target_node,
+                            source_nodes=sorted(sources),
+                            state_key=state_key,
+                            baseline_score=round(baseline_score, 4),
+                            ablated_score=round(baseline_score, 4),
+                            score_delta_when_removed=0.0,
+                            payload_chars_saved=0,
+                            verdict="PROTECTED",
+                            protected_reason="listed in protected_keys",
+                            guard_blocked=True,
+                            guard_reason="protected_keys",
+                            stub_used="none",
+                            recommendation=(
+                                f"PROTECTED (listed in protected_keys): audit-trail or mandatory key "
+                                f"`{state_key}` entering `{target_node}` is excluded from pruning."
+                            ),
+                        )
+                    )
+                    continue
                 blocked = False
                 reason_set: set[str] = set()
                 for sv in sample_values.get(state_key, []):
@@ -256,10 +279,11 @@ async def aanalyze_context_slices(
 
     priority = {
         "context_poisoning": 0,
-        "guarded": 1,
-        "unexercised_in_replay": 2,
-        "dead_weight": 3,
-        "essential": 4,
+        "PROTECTED": 1,
+        "guarded": 2,
+        "unexercised_in_replay": 3,
+        "dead_weight": 4,
+        "essential": 5,
     }
     findings.sort(key=lambda f: (priority[f.verdict], -f.score_delta_when_removed))
     return findings

@@ -125,6 +125,8 @@ def cmd_profile(args: argparse.Namespace) -> int:
         use_pointer_stubs_in_slicer=args.pointer_stubs,
         run_context_slicer=not args.no_slicer,
         run_consensus_check=not args.no_consensus,
+        protected_nodes=set(args.protect_node) if args.protect_node else None,
+        protected_keys=set(args.protect_key) if args.protect_key else None,
     )
     report = profiler.run(dataset)
     RunStore(args.db).save(report)
@@ -717,6 +719,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_prof.add_argument("--pointer-stubs", action="store_true", help="Use type-preserving $ref pointer stubs in slicer.")
     p_prof.add_argument("--no-slicer", action="store_true")
     p_prof.add_argument("--no-consensus", action="store_true")
+    p_prof.add_argument("--protect-node", action="append", default=[], help="Node name to mark PROTECTED and never prune (repeatable).")
+    p_prof.add_argument("--protect-key", action="append", default=[], help="State key to mark PROTECTED and never prune (repeatable).")
     p_prof.add_argument("--db", default=str(DEFAULT_DB_PATH))
     p_prof.set_defaults(func=cmd_profile)
 

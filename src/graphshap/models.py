@@ -118,7 +118,9 @@ class NodeAttribution(BaseModel):
         "harmful",
         "structural_bottleneck",
         "required_sink",
+        "PROTECTED",
     ]
+    protected_reason: str | None = None
     structural_role: Literal["bottleneck", "branch", "leaf"] = "branch"
     dominator_depth: int = 0
     is_structural_bottleneck: bool = False
@@ -146,7 +148,9 @@ class ContextSliceFinding(BaseModel):
         "unexercised_in_replay",
         "context_poisoning",
         "guarded",
+        "PROTECTED",
     ]
+    protected_reason: str | None = None
     coverage_tier: Literal["statically_dead", "unexercised_in_replay", "exercised"] = "exercised"
     static_readers: list[str] = Field(default_factory=list)
     guard_blocked: bool = False
@@ -228,6 +232,10 @@ class ProfileReport(BaseModel):
     min_pruning_queries: int = 10
     pruning_safe: bool = False
     coverage_warnings: list[str] = Field(default_factory=list)
+    reconciliation_gap: float = 0.0
+    reconciliation_ratio: float = 0.0
+    non_additive_warning: bool = False
+    additivity_warn_threshold: float = 0.15
     env_failure_count: int = 0
     excluded_coalitions: int = 0
     run_status: RolloutStatus = "success"
@@ -247,10 +255,11 @@ class ProfileReport(BaseModel):
                 "unexercised",
                 "structural_bottleneck",
                 "required_sink",
+                "PROTECTED",
             } and attr.recommendation:
                 recs.append(f"[{attr.classification.upper()}] {attr.node_name}: {attr.recommendation}")
         for sl in self.context_slices:
-            if sl.verdict in {"context_poisoning", "dead_weight", "unexercised_in_replay", "guarded"}:
+            if sl.verdict in {"context_poisoning", "dead_weight", "unexercised_in_replay", "guarded", "PROTECTED"}:
                 recs.append(f"[{sl.verdict.upper()}] {sl.target_node}.{sl.state_key}: {sl.recommendation}")
         return recs
 
@@ -267,6 +276,12 @@ class ProfileReport(BaseModel):
             f"{self.stats.node_cache_hits} cache hits, ~{self.stats.estimated_tokens_saved} tokens saved, "
             f"efficiency gap `{self.stats.global_efficiency_gap:+.6f}`)",
         ]
+        if self.non_additive_warning:
+            lines.append(
+                f"- **Non-Additive Interaction Warning:** `reconciliation_gap={self.reconciliation_gap:.4f}` "
+                f"(`ratio={self.reconciliation_ratio:.2%}` > `{self.additivity_warn_threshold:.2%}`). "
+                "Strong node interactions are present; treat individual rankings cautiously."
+            )
         for w in self.coverage_warnings:
             lines.append(f"- **Coverage Warning:** {w}")
         if self.stats.escalation_triggered:

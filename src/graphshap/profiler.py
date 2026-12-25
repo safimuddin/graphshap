@@ -62,6 +62,9 @@ class GraphProfiler:
         run_context_slicer: bool = True,
         run_consensus_check: bool = True,
         static_key_readers: dict[str, set[str]] | None = None,
+        protected_nodes: set[str] | None = None,
+        protected_keys: set[str] | None = None,
+        additivity_warn_threshold: float = 0.15,
         min_pruning_queries: int = 10,
         max_env_retries: int = 1,
         env_exception_types: tuple[type[BaseException], ...] = (ConnectionError, TimeoutError, OSError),
@@ -96,6 +99,9 @@ class GraphProfiler:
         self.run_context_slicer = run_context_slicer
         self.run_consensus_check = run_consensus_check
         self.static_key_readers = static_key_readers
+        self.protected_nodes = set(protected_nodes) if protected_nodes else None
+        self.protected_keys = set(protected_keys) if protected_keys else None
+        self.additivity_warn_threshold = additivity_warn_threshold
         self.min_pruning_queries = max(1, min_pruning_queries)
         self.max_env_retries = max(0, max_env_retries)
         self.env_exception_types = env_exception_types
@@ -177,6 +183,8 @@ class GraphProfiler:
             score_bounds=self.score_bounds,
             fdr_q=self.fdr_q,
             min_pruning_queries=self.min_pruning_queries,
+            protected_nodes=self.protected_nodes,
+            additivity_warn_threshold=self.additivity_warn_threshold,
             seed=self.seed,
         )
         attribution_graph_runs = runner.total_graph_runs
@@ -192,6 +200,7 @@ class GraphProfiler:
                 baseline_trace=baseline_trace,
                 use_pointer_stubs=self.use_pointer_stubs_in_slicer,
                 static_key_readers=self.static_key_readers,
+                protected_keys=self.protected_keys,
             )
             if self.run_context_slicer
             else []
@@ -287,6 +296,10 @@ class GraphProfiler:
             min_pruning_queries=self.min_pruning_queries,
             pruning_safe=(len(dataset) >= self.min_pruning_queries and run_status == "success"),
             coverage_warnings=cov_warns,
+            reconciliation_gap=outcome.reconciliation_gap,
+            reconciliation_ratio=outcome.reconciliation_ratio,
+            non_additive_warning=outcome.non_additive_warning,
+            additivity_warn_threshold=self.additivity_warn_threshold,
             env_failure_count=runner.env_failure_count,
             excluded_coalitions=runner.excluded_coalitions,
             run_status=run_status,  # type: ignore[arg-type]

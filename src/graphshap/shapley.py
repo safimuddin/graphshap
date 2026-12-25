@@ -746,7 +746,16 @@ def _classify_node(
     query_count: int = 1,
     min_pruning_queries: int = 10,
     is_terminal_sink: bool = False,
+    is_protected: bool = False,
+    protected_reason: str | None = None,
 ) -> tuple[str, str]:
+    # Rule 0: explicit protected node is never a prune candidate
+    if is_protected:
+        why = protected_reason or "explicitly protected node"
+        return (
+            "PROTECTED",
+            f"PROTECTED ({why}): excluded from pruning candidates regardless of replay attribution (phi={phi:+.3f}).",
+        )
     # Rule 1: never mark an unexercised branch as prunable
     if execution_count == 0:
         return (
@@ -827,6 +836,7 @@ def _finalize_attributions(
     query_count: int = 1,
     min_pruning_queries: int = 10,
     static_edges: list[TopologyEdge] | None = None,
+    protected_nodes: set[str] | None = None,
 ) -> tuple[list[NodeAttribution], list[str]]:
     node_stats: dict[str, dict[str, Any]] = {
         n: {
@@ -904,6 +914,8 @@ def _finalize_attributions(
         d_depth = dom.dominator_depths.get(node, 0) if dom is not None else 0
         is_bn = (node in dom.bottlenecks) if dom is not None else False
         is_sink = len(non_end_out.get(node, set())) == 0
+        is_prot = bool(protected_nodes and node in protected_nodes)
+        prot_reason = "listed in protected_nodes" if is_prot else None
         cls, rec = _classify_node(
             pq, loo_deltas.get(node, 0.0), avg_tok, avg_lat, threshold, method,
             ci_low=ci_lo, ci_high=ci_hi, std_error=se,
@@ -913,6 +925,8 @@ def _finalize_attributions(
             query_count=query_count,
             min_pruning_queries=min_pruning_queries,
             is_terminal_sink=is_sink,
+            is_protected=is_prot,
+            protected_reason=prot_reason,
         )
         loo_val = loo_deltas.get(node, 0.0)
         # Flag when removing a mandatory structural bottleneck collapses straight to empty score
@@ -946,6 +960,7 @@ def _finalize_attributions(
                 avg_cost_usd=round(avg_cost, 6),
                 efficiency_per_1k_tokens=round(eff, 4),
                 classification=cls,  # type: ignore[arg-type]
+                protected_reason=prot_reason,
                 structural_role=s_role,
                 dominator_depth=d_depth,
                 is_structural_bottleneck=is_bn,
@@ -1262,6 +1277,9 @@ class AttributionOutcome:
     articulation_points: list[str] = field(default_factory=list)
     block_escalated: bool = False
     coverage_warnings: list[str] = field(default_factory=list)
+    reconciliation_gap: float = 0.0
+    reconciliation_ratio: float = 0.0
+    non_additive_warning: bool = False
 
 
 async def acompute_attributions(
@@ -1280,6 +1298,8 @@ async def acompute_attributions(
     score_bounds: tuple[float, float] | None = (0.0, 1.0),
     fdr_q: float = 0.05,
     min_pruning_queries: int = 10,
+    protected_nodes: set[str] | None = None,
+    additivity_warn_threshold: float = 0.15,
     seed: int = 42,
 ) -> AttributionOutcome:
     """Unified attribution engine supporting exact, exact_short_circuit, adaptive, kernelshap, mc, and loo."""
@@ -1660,7 +1680,11 @@ async def acompute_attributions(
                 )
 
     avg_hamming, avg_prefix = compute_mask_order_telemetry(eval_masks, eval_bits)
-    global_eff_gap = math.fsum(phi_q.values()) - (baseline_score - empty_score)
+    full_run_delta = baseline_score - empty_score
+    global_eff_gap = math.fsum(phi_q.values()) - full_run_delta
+    reconciliation_gap = abs(global_eff_gap)
+    reconciliation_ratio = reconciliation_gap / max(abs(full_run_delta), 1e-9)
+    non_additive_warning = reconciliation_ratio > additivity_warn_threshold
     attributions, coverage_warnings = _finalize_attributions(
         nodes, phi_q, phi_d, std_err, loo_q, div_rates,
         baseline_trace, threshold, method, df_eff, score_bounds, fdr_q=fdr_q,
@@ -1668,7 +1692,14 @@ async def acompute_attributions(
         query_count=len(runner.dataset),
         min_pruning_queries=min_pruning_queries,
         static_edges=static_edges,
+        protected_nodes=protected_nodes,
     )
+    if non_additive_warning:
+        coverage_warnings.append(
+            f"NON_ADDITIVE_INTERACTION: reconciliation_gap={reconciliation_gap:.4f} "
+            f"(ratio={reconciliation_ratio:.2%} > {additivity_warn_threshold:.2%}). "
+            "Strong node interactions are present; treat individual node rankings cautiously."
+        )
     if runner.env_failure_count > 0:
         coverage_warnings.append(
             f"ENVIRONMENT_FAILURE_EXCLUDED: {runner.env_failure_count} coalition rollout(s) failed due to "
@@ -1697,6 +1728,9 @@ async def acompute_attributions(
         articulation_points=sorted(art_points),
         block_escalated=block_escalated,
         coverage_warnings=coverage_warnings,
+        reconciliation_gap=round(reconciliation_gap, 6),
+        reconciliation_ratio=round(reconciliation_ratio, 6),
+        non_additive_warning=non_additive_warning,
     )
 
 

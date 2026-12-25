@@ -44,6 +44,14 @@ Shapley attribution is always relative to the query set and scorer you pass in. 
 
 On `FinchainAgent`, running a single fundamentals query made `analyst_b` (balance sheet risk) look flat (`phi=-0.0046`, `loo=0.0000`). On a balanced 10 query held out set, dropping `analyst_b` caused a **`-0.1500`** score regression—while `v0.4.4`'s `min_pruning_queries=10` guardrail blocked premature deletion (`+0.0000`). Across 10 diverse queries, `analyst_b` scored `+0.1395` (`essential`), leaving only the noisy `analyst_c` branch at `loo=0.0000`.
 
+## Replay Budget & Convergence
+
+Exact Shapley scales as `2^N`, so GraphSHAP relies on three levers to stay tractable without silently misleading you:
+
+* **Graph decomposition:** Across 50 public LangGraph repos (`STUDY_50_REAL_GRAPHS.json`), 83.3% (15/18) of graphs with 7+ nodes decompose into Tarjan biconnected blocks of size `<= 5`, letting `block_exact` run inside small blocks instead of the full global space.
+* **KV cache prefix reuse:** Scheduling coalitions in reverse topological Gray code order (`prefix_walk_10` on `Qwen3-14B-4bit`) evaluated 83.0% fewer prompt tokens with a 97.80% cache hit rate (3.7x faster TTFT than random ordering).
+* **Sample size before pruning:** In the live `FinchainAgent` held out curve (`examples/FALSE_PRUNING_CURVE_RESULTS.json`), pruning off `n=1` query falsely dropped `analyst_b` and lost `-0.1500` on 10 unseen queries; `v0.4.4`'s `min_pruning_queries=10` guardrail blocked it (`+0.0000`), and `analyst_b` recovered as `essential` from `n=3` onward (`+0.1252` at `n=10`, `pruning_safe=True`).
+
 ## Quickstart
 
 Drop `GraphProfiler` onto any compiled LangGraph `app`:
