@@ -74,6 +74,27 @@ for attr in sorted(report.attributions, key=lambda a: a.shapley_value):
 
 Want your coding agent to wire this up automatically? Copy and paste [AGENT_SETUP_SPEC.md](AGENT_SETUP_SPEC.md) into Claude Code, Cursor, Codex, or Antigravity.
 
+### Zero API key quickstart (approval gate + protected keys)
+
+Run `uv run python examples/quickstart_demo.py` (under 1 second, no API keys needed) to see `PROTECTED`, `unexercised`, `unexercised_in_replay`, `statically_dead`, and `prunable` in one report:
+
+```markdown
+| Node | Shapley | 95% CI | LOO | Avg Tokens | Class |
+| :--- | ---: | :---: | ---: | ---: | :--- |
+| `draft_writer` [structural bottleneck] [connectivity drop] | `+0.5000` | `[+0.500, +0.500]` | `+1.0000` | 37.0 | essential |
+| `finalizer` | `+0.5000` | `[+0.500, +0.500]` | `+1.0000` | 49.0 | essential |
+| `approval_gate` [structural bottleneck] | `+0.0000` | `[+0.000, +0.000]` | `+0.0000` | 40.0 | PROTECTED |
+| `dead_branch` | `+0.0000` | `[+0.000, +0.000]` | `+0.0000` | 47.0 | prunable |
+| `error_handler` | `+0.0000` | `[+0.000, +0.000]` | `+0.0000` | 0.0 | unexercised |
+
+- [PROTECTED] approval_gate: [structural bottleneck] PROTECTED (listed in protected_nodes): excluded from pruning candidates regardless of replay attribution (phi=+0.000).
+- [PRUNABLE] dead_branch: Candidate to prune: near-zero or statistically insignificant causal lift (phi=+0.000) while costing ~47 tokens (0.5ms).
+- [UNEXERCISED] error_handler: Ran on 0/10 queries; do not prune without branch-covering inputs.
+- [PROTECTED] finalizer.audit_trail: PROTECTED (listed in protected_keys): audit-trail or mandatory key `audit_trail` entering `finalizer` is excluded from pruning.
+- [UNEXERCISED_IN_REPLAY] finalizer.retry_hint: Unexercised in replay: `retry_hint` is statically read by ['error_handler'] (e.g., retry, error, or conditional route) that did not fire in this trace. Low coverage — do NOT delete without branch-covering inputs.
+- [DEAD_WEIGHT] finalizer.orphan_tag: Statically dead: `orphan_tag` is never read by any node or conditional edge in the graph definition; safe to trim (14 bytes).
+```
+
 ## How it works
 
 ![How GraphSHAP works step by step](assets/pipeline.svg)
