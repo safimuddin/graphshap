@@ -803,6 +803,13 @@ def _classify_node(
             f"Keep for topology (structural bottleneck, phi={phi:+.3f}): safe to downgrade to a cheaper "
             f"model or deterministic script while spending ~{avg_tokens:.0f} tokens ({avg_latency_ms:.1f}ms).",
         )
+    if abs(phi) > threshold and std_error > 1e-9 and (ci_low <= 0.0 <= ci_high):
+        return (
+            "uncertain",
+            f"Uncertain attribution (phi={phi:+.3f}, 95% CI [{ci_low:+.3f}, {ci_high:+.3f}], LOO={loo:+.3f}): "
+            "effect magnitude exceeds threshold but confidence interval spans zero (possible redundant OR-gate or small sample). "
+            "Do NOT prune without more replays/queries.",
+        )
     if query_count < min_pruning_queries:
         return (
             "prunable_on_sample",
